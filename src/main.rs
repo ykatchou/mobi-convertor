@@ -8,6 +8,7 @@ mod latex;
 mod math;
 mod pdf;
 mod source;
+mod table;
 mod tex;
 
 use anyhow::{Context, Result, bail};
@@ -15,7 +16,7 @@ use clap::Parser;
 use html_escape::{encode_double_quoted_attribute as attr, encode_text as esc};
 use math::{MathBank, MathMode};
 use regex::{Captures, Regex};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -35,6 +36,9 @@ struct Args {
     /// Figures en niveaux de gris (fichier plus léger)
     #[arg(long)]
     grayscale: bool,
+    /// Tableaux en images, pour les liseuses qui les affichent mal
+    #[arg(long)]
+    table_images: bool,
     /// Pour arXiv : partir des sources LaTeX plutôt que de la version HTML
     #[arg(long)]
     from_source: bool,
@@ -51,13 +55,16 @@ fn main() -> Result<()> {
     let args = Args::parse();
     let doc = source::load(&args.input, args.from_source)?;
     let mut bank = MathBank::new(args.math, args.line_width);
-    let mut out = convert::convert(&doc.html, &mut bank);
+    let mut out = convert::convert(&doc.html, &mut bank, args.table_images);
     if out.chapters.iter().all(|c| c.body.trim().is_empty()) {
         bail!("aucun contenu trouvé dans le document");
     }
 
     let title = doc.meta.title.clone().unwrap_or(out.title);
     let authors = if doc.meta.authors.is_empty() { out.authors } else { doc.meta.authors.clone() };
+    if out.plain_tables > 0 {
+        eprintln!("Avertissement : tableaux gardés en texte : {}", out.plain_tables);
+    }
     eprintln!("Mise en page de {} figures et des formules", out.figures.len());
     let (figs, failed) = figures::load_all(&out.figures, &doc.base, args.grayscale);
     for (stem, why) in &failed {
@@ -91,8 +98,11 @@ fn main() -> Result<()> {
 
     let note = [id.map(|i| format!("arXiv:{i}")), doc.meta.date.clone()].into_iter().flatten().collect::<Vec<_>>().join("  ·  ");
     let cover = figures::cover(&title, &authors, &note)?;
-    let mut files = bank.render()?;
+    let math = Regex::new("src=\"(math/m[^\"]+)\"")?;
+    let used: HashSet<&str> = out.chapters.iter().flat_map(|c| math.captures_iter(&c.body)).map(|m| m.get(1).unwrap().as_str()).collect();
+    let mut files = bank.render(|name| used.contains(name))?;
     let (n_img, n_fig) = (files.len(), figs.len());
+    files.extend(out.tables);
     files.extend(figs.into_iter().map(|f| (format!("{}.{}", f.stem, f.ext), f.data)));
 
     let path = args.output.unwrap_or_else(|| PathBuf::from(format!("{}.epub", slug(id.unwrap_or(&title)))));

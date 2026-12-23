@@ -22,8 +22,9 @@ function network(memory, get) {
 /**
  * Convertit `input` (lien ou chemin sous /in) et renvoie les octets du livre.
  * `files` : paires [nom, contenu]. `report` reçoit chaque message du programme.
+ * `tableImages` : dessiner les tableaux.
  */
-export function run(module, input, files, { get, report }) {
+export function run(module, input, files, { get, report, tableImages = false }) {
   const contents = new Map(files.map(([name, bytes]) => [name, new File(bytes)]));
   const out = new Directory(new Map());
   const errors = [];
@@ -34,7 +35,7 @@ export function run(module, input, files, { get, report }) {
   };
   const root = new PreopenDirectory("/", new Map([["in", new Directory(contents)], ["out", out], ["tmp", new Directory(new Map())]]));
   const wasi = new WASI(
-    ["latex-to-epub", input, "-o", "/out/livre.epub"],
+    ["latex-to-epub", input, "-o", "/out/livre.epub", ...(tableImages ? ["--table-images"] : [])],
     ["LATEXML_NODUMP=1"],
     [new OpenFile(new File([])), ConsoleStdout.lineBuffered(() => {}), ConsoleStdout.lineBuffered(listen), root],
     { debug: false },

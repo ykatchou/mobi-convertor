@@ -1737,6 +1737,7 @@ dependencies = [
  "tar",
  "tempfile",
  "textwrap",
+ "ttf-parser",
  "ureq",
  "url",
  "uuid",

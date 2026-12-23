@@ -237,3 +237,18 @@ fn scanned_pdf_is_refused() {
     let r = run(&[path.to_str().unwrap(), "-o", d.path().join("o.epub").to_str().unwrap()]);
     assert!(!r.status.success() && String::from_utf8_lossy(&r.stderr).contains("numérisées"));
 }
+
+#[test]
+fn tables_can_be_drawn_as_images() {
+    let d = tempfile::tempdir().unwrap();
+    let (paper, out) = (write_paper(d.path()), d.path().join("t.epub"));
+    let r = run(&[&paper, "--table-images", "-o", out.to_str().unwrap()]);
+    assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
+    let files = read(&out);
+    let text = check(&files);
+    assert!(!text.contains("<table") && text.contains("src=\"img/t0.png\""));
+    // Aucune formule inutile : celles des tableaux sont dans l'image.
+    for name in files.keys().filter_map(|n| n.strip_prefix("OEBPS/")).filter(|n| n.starts_with("math/")) {
+        assert!(text.contains(name), "{name}");
+    }
+}

@@ -3,6 +3,7 @@
 use crate::epub::{Chapter, TocEntry};
 use crate::figures::{Figure, Origin};
 use crate::math::{self, MathBank, MathMode};
+use crate::table;
 use ego_tree::NodeRef;
 use html_escape::{encode_double_quoted_attribute as attr, encode_text};
 use regex::{Captures, Regex};
@@ -19,6 +20,10 @@ pub struct Output {
     pub lang: String,
     pub chapters: Vec<Chapter>,
     pub figures: Vec<Figure>,
+    /// Tableaux dessinés : (chemin, image).
+    pub tables: Vec<(String, Vec<u8>)>,
+    /// Tableaux qu'il n'a pas été possible de dessiner.
+    pub plain_tables: usize,
 }
 
 struct Piece {
@@ -40,6 +45,9 @@ struct Conv<'a> {
     note_count: usize,
     pieces: Vec<Piece>,
     figures: Vec<Figure>,
+    draw_tables: bool,
+    tables: Vec<(String, Vec<u8>)>,
+    plain_tables: usize,
     /// > 0 à l'intérieur d'un bloc ouvert, où l'on ne peut pas changer de fichier.
     nest: usize,
     chapters_mode: bool,
@@ -112,6 +120,31 @@ fn text_of(e: ElementRef) -> String {
     squash(&s)
 }
 
+struct Cell {
+    tag: &'static str,
+    class: Vec<&'static str>,
+    span: (usize, usize),
+    inner: String,
+    /// Largeur sans retour à la ligne, et largeur du plus long morceau insécable, en em.
+    width: (f64, f64),
+}
+
+impl Cell {
+    fn to_draw(&self, solid: bool) -> table::Cell {
+        let has = |c| self.class.contains(&c);
+        table::Cell {
+            html: self.inner.clone(),
+            header: self.tag == "th" || self.inner.is_empty(),
+            solid,
+            align: if has("ac") { table::Align::Center } else if has("ar") { table::Align::Right } else { table::Align::Left },
+            top: has("bt"),
+            bottom: has("bb"),
+            cols: self.span.0,
+            rows: self.span.1,
+        }
+    }
+}
+
 /// Largeur estimée d'une cellule, en em : la ligne entière, et son plus long morceau insécable.
 fn extent(html: &str) -> (f64, f64) {
     static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
@@ -155,7 +188,7 @@ fn shrink(html: &str, size: f64) -> String {
     .into_owned()
 }
 
-pub fn convert(html: &str, math: &mut MathBank) -> Output {
+pub fn convert(html: &str, math: &mut MathBank, table_images: bool) -> Output {
     let doc = Html::parse_document(html);
     let root = ["article.ltx_document", ".ltx_document", "article", "main", "body"]
         .iter()
@@ -192,14 +225,17 @@ pub fn convert(html: &str, math: &mut MathBank) -> Output {
         note_count: 0,
         pieces: vec![],
         figures: vec![],
+        draw_tables: table_images,
+        tables: vec![],
+        plain_tables: 0,
         nest: 0,
         chapters_mode: root.select(&sel(".ltx_chapter")).next().is_some(),
     };
     c.pieces.push(Piece { level: 1, title: title.clone(), html: String::new(), toc: vec![] });
     c.flow(root, "");
     c.end_piece();
-    let Conv { pieces, figures, .. } = c;
-    Output { chapters: assemble(pieces), title, authors, lang, figures }
+    let Conv { pieces, figures, tables, plain_tables, .. } = c;
+    Output { chapters: assemble(pieces), title, authors, lang, figures, tables, plain_tables }
 }
 
 /// Noms d'auteurs seuls : les affiliations et appels de note n'ont rien à faire dans les métadonnées.
@@ -604,14 +640,8 @@ impl Conv<'_> {
             r.ancestors().filter_map(ElementRef::wrap).find(|a| has(*a, "ltx_tabular") || name(*a) == "table").is_some_and(|a| a == e)
         };
         let trs: Vec<ElementRef> = e.select(&sel("tr, .ltx_tr")).filter(own).collect();
-        struct Cell {
-            tag: &'static str,
-            class: Vec<&'static str>,
-            span: (usize, usize),
-            inner: String,
-            /// Largeur sans retour à la ligne, et largeur du plus long morceau insécable, en em.
-            width: (f64, f64),
-        }
+        // Un tableau dans une cellule est dessiné avec celui qui le contient.
+        let draw = std::mem::take(&mut self.draw_tables);
         let mut rows: Vec<Vec<Cell>> = vec![];
         for tr in trs {
             let mut row = vec![];
@@ -646,11 +676,24 @@ impl Conv<'_> {
                 rows.push(row);
             }
         }
+        self.draw_tables = draw;
         if rows.is_empty() {
             return;
         }
         // Une cellule courte avec des chiffres ou une formule ne se coupe pas ; une phrase, si.
         let solid = |c: &Cell| c.width.0 <= 11.0 && (c.inner.contains("<img") || c.inner.contains(|x: char| x.is_ascii_digit()));
+        if draw {
+            let cells: Vec<Vec<table::Cell>> = rows
+                .iter()
+                .map(|r| r.iter().map(|c| c.to_draw(solid(c))).collect())
+                .collect();
+            match table::draw(&cells, self.math, self.math.line_em) {
+                Ok(Some(pictures)) => return self.push_pictures(&id, &cells, pictures),
+                Ok(None) => {}
+                Err(e) => eprintln!("Tableau non dessiné : {e:#}"),
+            }
+            self.plain_tables += 1;
+        }
         let mut columns: Vec<f64> = vec![];
         for row in &rows {
             let mut k = 0;
@@ -690,6 +733,30 @@ impl Conv<'_> {
             body.push_str("</tr>\n");
         }
         self.out.push_str(&format!("<table class=\"{class}\"{id}>\n{body}</table>\n"));
+    }
+
+    fn push_pictures(&mut self, id: &str, cells: &[Vec<table::Cell>], pictures: Vec<table::Picture>) {
+        static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#" id="[^"]*""#).unwrap());
+        // Les liens vers l'intérieur du tableau mènent désormais à l'image.
+        let anchors: String =
+            cells.iter().flatten().flat_map(|c| ID.find_iter(&c.html)).map(|i| format!("<span{}></span>", i.as_str())).collect();
+        let text: Vec<String> = cells
+            .iter()
+            .map(|r| r.iter().map(|c| text_of(Html::parse_fragment(&c.html).root_element())).collect::<Vec<_>>().join(" | "))
+            .collect();
+        let text: String = text.join(" ; ").chars().take(1000).collect();
+        let count = pictures.len();
+        for (k, p) in pictures.into_iter().enumerate() {
+            let name = format!("img/t{}.png", self.tables.len());
+            let px = |em: f64| (em * math::CSS_PX_PER_EM).round().max(1.0);
+            let alt = if k == 0 { text.clone() } else { format!("{}/{count}", k + 1) };
+            let (id, anchors) = if k == 0 { (id, anchors.as_str()) } else { ("", "") };
+            self.out.push_str(&format!(
+                "<div class=\"img tab\"{id}>{anchors}<img src=\"{name}\" alt=\"{}\" width=\"{}\" height=\"{}\" style=\"width:{:.3}em;height:auto\"/></div>\n",
+                attr(&alt), px(p.width), px(p.height), p.width
+            ));
+            self.tables.push((name, p.png));
+        }
     }
 
     fn children(&mut self, e: ElementRef) -> String {

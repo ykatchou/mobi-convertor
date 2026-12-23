@@ -22,7 +22,7 @@ app.ports.setLanguage.subscribe(({ code, title }) => {
   memory.write(code);
 });
 
-app.ports.send.subscribe(({ type, source }) => {
+app.ports.send.subscribe(({ type, source, tableImages }) => {
   stop();
   if (type !== "convert") return;
   // Un worker neuf à chaque fois : la mémoire WebAssembly ne se libère qu'avec lui.
@@ -52,5 +52,5 @@ console.error(e.message);
   };
   // `files` est un FileList, transmis tel quel par Elm.
   const files = source.files ? Array.from(source.files) : null;
-  mine.postMessage({ engine, link: source.link, files });
+  mine.postMessage({ engine, link: source.link, files, tableImages });
 });

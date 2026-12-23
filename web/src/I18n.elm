@@ -55,6 +55,8 @@ type alias Texts =
     , pickHint : String
     , removeFile : String
     , manyFiles : String -> Int -> String
+    , tableImages : String
+    , tableImagesHint : String
     , convert : String
     , converting : String
     , progressLabel : String
@@ -108,6 +110,8 @@ english =
     , pickHint = "Or drop it here: PDF, HTML, LaTeX, .zip or .tar.gz"
     , removeFile = "Remove"
     , manyFiles = \first rest -> first ++ " and " ++ String.fromInt rest ++ " more"
+    , tableImages = "Turn tables into images"
+    , tableImagesHint = "Useful if your e-reader breaks tables. Their text will no longer follow your font size, and their links will not work."
     , convert = "Convert"
     , converting = "Converting on your device"
     , progressLabel = "Progress"
@@ -160,6 +164,9 @@ english =
             case key of
                 "unknownCommands" ->
                     "Unknown LaTeX commands were skipped: " ++ detail
+
+                "tables" ->
+                    "Tables that could not be turned into images: " ++ detail
 
                 "figures" ->
                     "Missing figures: " ++ detail
@@ -236,6 +243,8 @@ french =
                     else
                         " et " ++ String.fromInt rest ++ " autres fichiers"
                    )
+    , tableImages = "Transformer les tableaux en images"
+    , tableImagesHint = "Utile si votre liseuse casse les tableaux. Leur texte ne suivra plus la taille de police choisie, et leurs liens ne marcheront pas."
     , convert = "Convertir"
     , converting = "Conversion sur votre appareil"
     , progressLabel = "Avancement"
@@ -288,6 +297,9 @@ french =
             case key of
                 "unknownCommands" ->
                     "Commandes LaTeX inconnues, ignorées : " ++ detail
+
+                "tables" ->
+                    "Tableaux impossibles à transformer en images : " ++ detail
 
                 "figures" ->
                     "Figures manquantes : " ++ detail

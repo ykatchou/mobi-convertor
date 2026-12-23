@@ -160,9 +160,23 @@ impl MathBank {
     }
 
     /// Dessine toutes les formules enregistrées, en parallèle.
-    pub fn render(&self) -> anyhow::Result<Vec<(String, Vec<u8>)>> {
-        let progress = host::Progress::new("Équations", self.formulas.len());
-        self.formulas
+    /// Largeur, hauteur totale et profondeur d'une formule, en em.
+    pub fn size(&self, i: usize) -> Option<(f64, f64, f64)> {
+        let l = &self.formulas.get(i)?.list;
+        Some(((l.width + 2.0 * PAD) * SCALE, (l.height + l.depth + 2.0 * PAD) * SCALE, (l.depth + PAD) * SCALE))
+    }
+
+    /// Image d'une formule à `px` pixels par em de texte, et sa profondeur en pixels.
+    pub fn raster(&self, i: usize, px: f64) -> Result<(image::GrayImage, f64), String> {
+        let l = &self.formulas[i].list;
+        Ok((bitmap(l, px * SCALE)?, (l.depth + PAD) * SCALE * px))
+    }
+
+    /// Dessine les formules dont le livre se sert ; les autres n'étaient que dans des tableaux en images.
+    pub fn render(&self, used: impl Fn(&str) -> bool) -> anyhow::Result<Vec<(String, Vec<u8>)>> {
+        let formulas: Vec<&Formula> = self.formulas.iter().filter(|f| used(&f.name)).collect();
+        let progress = host::Progress::new("Équations", formulas.len());
+        formulas
             .par_iter()
             .map(|f| {
                 let data = if self.mode == MathMode::Svg {
@@ -197,14 +211,17 @@ pub fn standalone_svg(math: ElementRef) -> Option<(String, f64, f64)> {
 
 /// En 16 niveaux de gris : c'est ce qu'affiche une dalle e-ink, et c'est très compact.
 fn png(list: &DisplayList) -> Result<Vec<u8>, String> {
+    gray4(&bitmap(list, PNG_PX_PER_EM)?)
+}
+
+fn bitmap(list: &DisplayList, em: f64) -> Result<image::GrayImage, String> {
     let opts = ratex_render::RenderOptions {
-        font_size: PNG_PX_PER_EM as f32,
-        padding: (PAD * PNG_PX_PER_EM) as f32,
+        font_size: em as f32,
+        padding: (PAD * em) as f32,
         ..Default::default()
     };
     let raw = ratex_render::render_to_png(list, &opts)?;
-    let img = image::load_from_memory(&raw).map_err(|e| e.to_string())?.to_luma8();
-    gray4(&img)
+    Ok(image::load_from_memory(&raw).map_err(|e| e.to_string())?.to_luma8())
 }
 
 /// PNG en 16 niveaux de gris.
@@ -574,7 +591,7 @@ mod tests {
     fn png_is_valid_four_bit_gray() {
         let mut b = MathBank::new(MathMode::Png, 26.0);
         b.display(&[vec!["\\sqrt{2}".into()]], "");
-        let files = b.render().unwrap();
+        let files = b.render(|_| true).unwrap();
         let d = png::Decoder::new(std::io::Cursor::new(&files[0].1)).read_info().unwrap();
         assert_eq!(d.info().bit_depth, png::BitDepth::Four);
     }

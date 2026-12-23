@@ -41,6 +41,7 @@ serde_json = "1.0.157"
 tar = "0.4.47"
 tempfile = "3.27.0"
 textwrap = "0.16.4"
+ttf-parser = "0.25.1"
 url = "2.5.9"
 uuid = { version = "1.30.0", features = ["v5"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }

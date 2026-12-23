@@ -32,6 +32,7 @@ type alias Model =
     { lang : Lang
     , link : String
     , files : Maybe Files
+    , tableImages : Bool
     , dragging : Bool
     , stage : Stage
     }
@@ -77,7 +78,7 @@ init saved =
         lang =
             I18n.fromCode saved
     in
-    ( { lang = lang, link = "", files = Nothing, dragging = False, stage = Choosing Nothing }
+    ( { lang = lang, link = "", files = Nothing, tableImages = False, dragging = False, stage = Choosing Nothing }
     , announce lang
     )
 
@@ -96,6 +97,7 @@ type Msg
     | LinkTyped String
     | FilesPicked Files
     | FilesRemoved
+    | TableImagesChecked Bool
     | Dragging Bool
     | Submitted
     | Cancelled
@@ -132,6 +134,9 @@ update msg model =
         FilesRemoved ->
             ( { model | files = Nothing, stage = Choosing Nothing }, Cmd.none )
 
+        TableImagesChecked on ->
+            ( { model | tableImages = on }, Cmd.none )
+
         Dragging on ->
             ( { model | dragging = on }, Cmd.none )
 
@@ -139,7 +144,13 @@ update msg model =
             case source model of
                 Ok value ->
                     ( { model | stage = Working { step = 1, percent = 0, notice = Notice "" "" } }
-                    , send (E.object [ ( "type", E.string "convert" ), ( "source", value ) ])
+                    , send
+                        (E.object
+                            [ ( "type", E.string "convert" )
+                            , ( "source", value )
+                            , ( "tableImages", E.bool model.tableImages )
+                            ]
+                        )
                     )
 
                 Err why ->
@@ -368,6 +379,18 @@ chooser t model problem =
                     [ p [ class "fichier" ] [ text (summarize t files.names) ]
                     , button [ type_ "button", class "bouton bouton-secondaire", onClick FilesRemoved ] [ text t.removeFile ]
                     ]
+        , div [ class "option" ]
+            [ input
+                [ id "table-images"
+                , type_ "checkbox"
+                , checked model.tableImages
+                , onCheck TableImagesChecked
+                , attribute "aria-describedby" "table-images-hint"
+                ]
+                []
+            , label [ for "table-images" ] [ text t.tableImages ]
+            , p [ id "table-images-hint", class "aide" ] [ text t.tableImagesHint ]
+            ]
         , case problem of
             Just why ->
                 p [ class "probleme", attribute "role" "alert" ] [ text (explain t why) ]

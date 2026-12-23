@@ -31,6 +31,7 @@ async function loadEngine() {
 const WARNINGS = [
   [/commandes LaTeX inconnues, ignorées : (.*)/, "unknownCommands"],
   [/conversion LaTeX s'est interrompue/, "incomplete"],
+  [/^tableaux gardés en texte : (\d+)/, "tables"],
   [/^img\/(\S+) ignorée/, "figure"],
 ];
 
@@ -86,7 +87,7 @@ function get(url) {
   return request.status === 200 ? new Uint8Array(request.response) : -(request.status || 1);
 }
 
-onmessage = async ({ data: { engine, link, files } }) => {
+onmessage = async ({ data: { engine, link, files, tableImages } }) => {
   try {
     let module = engine;
     if (!module) {
@@ -99,7 +100,7 @@ onmessage = async ({ data: { engine, link, files } }) => {
         await f.arrayBuffer().catch(() => { throw failure("unreadable"); }),
       ]));
     const input = !files ? link : loaded.length === 1 ? `/in/${loaded[0][0]}` : "/in";
-    const bytes = run(module, input, loaded, { get, report });
+    const bytes = run(module, input, loaded, { get, report, tableImages });
     const stem = files ? files[0].name.replace(/(\.tar)?\.[^.]+$/, "") : link.replace(/[?#].*$/, "").replace(/\/$/, "").split("/").pop().replace(/^arxiv:/i, "").replace(/\.pdf$/, "");
     postMessage({ type: "done", name: `${stem || "article"}.epub`, bytes }, [bytes.buffer]);
   } catch (e) {

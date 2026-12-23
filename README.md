@@ -14,6 +14,7 @@ The only outside request goes to arxiv.org, to download the paper when you paste
 - **Wide equations** are broken at operators instead of being shrunk.
 - A cover, a table of contents, and clickable footnotes, cross-references and citations.
 - SVG figures are converted to PNG, and large images are scaled down.
+- Tables are sized to fit the screen, or drawn as images if your e-reader breaks them.
 - Font, margins and line spacing stay under the reader's control.
 
 ## Reading on a Kindle
@@ -40,6 +41,7 @@ results, especially for inline formulas. Scanned PDFs are rejected.
   arXiv's HTML version usually includes them.
 - PostScript (EPS) figures are not supported.
 - Very wide tables are shown in small type.
+- Tables drawn as images do not follow the font size, and the links inside them are lost.
 
 ## Command line
 
@@ -61,6 +63,7 @@ latex-to-epub sources.tar.gz                         # also .tex, .zip or a fold
 | `--math png\|svg\|mathml` | `png` (default) works everywhere; `svg` is sharper; `mathml` suits Apple Books, Thorium and KOReader |
 | `--line-width EM` | Target screen width (default: 26); lower it if you read in large type |
 | `--grayscale` | Grayscale figures, for a smaller file |
+| `--table-images` | Draw tables as images, for e-readers that break them (a checkbox on the web page) |
 | `--from-source` | For arXiv, start from the LaTeX sources instead of the HTML |
 
 Building requires Rust 1.100, which rustup installs automatically, plus `libxml2` and `libxslt`. macOS provides both with

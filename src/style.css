@@ -35,6 +35,7 @@ img.im { max-width: 100%; height: auto; }
 .fig .fig { margin: 0.6em 0; }
 .img { text-align: center; text-indent: 0; page-break-inside: avoid; break-inside: avoid; }
 .img img { max-width: 100%; height: auto; }
+.tab { margin: 0.6em 0; }
 p.cap { font-size: 0.85em; text-indent: 0; margin: 0.5em 0; }
 table { border-collapse: collapse; margin: 0.6em auto; font-size: 0.85em; }
 table.t75 { font-size: 0.75em; }

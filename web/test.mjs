@@ -8,14 +8,17 @@ const { run } = await import(new URL("dist/converter.js", here));
 const sample = (path) => new Uint8Array(readFileSync(new URL(`../tests/${path}`, here)));
 const module = await WebAssembly.compile(gunzipSync(readFileSync(new URL("dist/converter.bin", here))));
 
-function convert(input, files, get = () => -1) {
+function convert(input, files, get = () => -1, tableImages = false) {
   const log = [];
-  const bytes = run(module, input, files, { get, report: (l) => log.push(l) });
+  const bytes = run(module, input, files, { get, report: (l) => log.push(l), tableImages });
   return { bytes: Buffer.from(bytes), log: log.join("\n") };
 }
 
 const html = convert("/in/paper.html", [["paper.html", sample("paper.html")]]);
 assert.equal(html.bytes.subarray(0, 2).toString(), "PK");
+
+const drawn = convert("/in/paper.html", [["paper.html", sample("paper.html")]], undefined, true);
+assert.ok(drawn.bytes.includes("OEBPS/img/t0.png") && !html.bytes.includes("OEBPS/img/t0.png"));
 
 const tex = ["main.tex", "body.tex", "refs.bib"].map((n) => [n, sample(`latex/${n}`)]);
 const latex = convert("/in", tex);
