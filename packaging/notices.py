@@ -1,4 +1,4 @@
-"""Rassemble les licences de tout ce que contiennent les paquets distribués.
+"""Rassemble les licences de tout ce que contiennent la page publiée.
 
 Usage : python3 packaging/notices.py CIBLE_RUST > THIRD-PARTY.txt
 """

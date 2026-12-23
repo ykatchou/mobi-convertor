@@ -72,7 +72,6 @@ type alias Texts =
     , megabytes : Int -> Int -> String
     , footer : String
     , sourceCode : String
-    , commandLine : String
     , nothingChosen : String
     , onlyArxiv : String
     , progress : String -> String -> String
@@ -130,7 +129,6 @@ english =
     , megabytes = \whole tenth -> String.fromInt whole ++ "." ++ String.fromInt tenth ++ " MB"
     , footer = "Free software, GPL version 3 or later"
     , sourceCode = "Source code"
-    , commandLine = "Command-line version"
     , nothingChosen = "Paste an arXiv link or open a file."
     , onlyArxiv = "Only arXiv links work here. For another site, save the paper, then open the file."
     , progress =
@@ -263,7 +261,6 @@ french =
     , megabytes = \whole tenth -> String.fromInt whole ++ "," ++ String.fromInt tenth ++ " Mo"
     , footer = "Logiciel libre, GPL version 3 ou ultérieure"
     , sourceCode = "Code source"
-    , commandLine = "Version en ligne de commande"
     , nothingChosen = "Collez un lien arXiv ou ouvrez un fichier."
     , onlyArxiv = "Seuls les liens arXiv fonctionnent ici. Pour un autre site, enregistrez l’article, puis ouvrez le fichier."
     , progress =

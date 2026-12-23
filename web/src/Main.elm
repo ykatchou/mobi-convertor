@@ -304,7 +304,6 @@ view model =
                 [ p [] [ text t.footer ]
                 , ul [ class "pied-liens" ]
                     [ li [] [ a [ href repository ] [ text t.sourceCode ] ]
-                    , li [] [ a [ href (repository ++ "/releases") ] [ text t.commandLine ] ]
                     ]
                 ]
             ]

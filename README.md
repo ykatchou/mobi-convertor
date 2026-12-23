@@ -66,19 +66,17 @@ python3 -m http.server -d web/dist 8000     # puis http://localhost:8000
 disque ne marche pas : les navigateurs y bloquent WebAssembly et les workers.
 
 La construction demande `rustup`, `elm` 0.19.3, `cmake`, et macOS ou Linux ; le reste (SDK WASI, libxml2, libxslt, copie adaptée du moteur
-LaTeX) est téléchargé dans `target/web`. `node web/test.mjs` vérifie le résultat.
+LaTeX) est téléchargé dans `target/web`. `node web/test.mjs` vérifie le résultat, et
+`web/browsers.mjs` l'essaie dans de vrais navigateurs (avec Playwright).
 
-## Paquets et publication
+## Publication
 
-`.github/workflows/build.yml` teste et construit, à chaque envoi sur `main` :
+À chaque envoi sur `main`, `.github/workflows/build.yml` construit la page, l'essaie dans les moteurs de Chrome, Firefox
+et Safari, puis la publie sur GitHub Pages si le dépôt est public (*Settings > Pages > Source : GitHub Actions*).
+Le même fichier WebAssembly sert sur tous les processeurs et tous les systèmes. Il faut un navigateur à jour (2023 ou
+plus récent).
 
-- le programme pour Linux et macOS, en ARM (`aarch64`) et en x86 (`x86_64`) ; tant que le dépôt est privé, macOS
-  seulement à la demande ou pour une version, ses minutes de calcul comptant dix fois ;
-- le paquet web. WebAssembly ne dépend pas du processeur : le même fichier sert partout. C'est ce paquet, une fois
-  testé, qui est publié sur GitHub Pages dès que le dépôt est public (*Settings > Pages > Source : GitHub Actions*).
-
-Une étiquette `v*` crée en plus une version téléchargeable avec toutes les archives. Sous macOS, le programme n'est pas
-signé : après téléchargement, lancer `xattr -d com.apple.quarantine latex-to-epub`.
+La ligne de commande n'est pas distribuée : `cargo build --release` la compile.
 
 ## Limites
 
@@ -93,4 +91,4 @@ Copyright © 2026 Yoann Katchourine. Logiciel libre sous [GPL, version 3 ou ult�
 
 Les composants tiers gardent leur licence : packages LaTeX de `texmf/` (LPPL et MIT, voir
 [texmf/README.md](texmf/README.md)), polices KaTeX, Lexend et STIX Two (OFL), `browser_wasi_shim` (MIT ou Apache 2.0).
-Chaque paquet distribué contient la liste complète et les textes dans `THIRD-PARTY.txt`.
+La page publiée contient la liste complète et les textes dans `THIRD-PARTY.txt`.
