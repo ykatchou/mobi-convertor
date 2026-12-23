@@ -292,7 +292,7 @@ view model =
 
 repository : String
 repository =
-    "https://github.com/ykatchou/mobi-convertor"
+    "https://github.com/ykatchou/paper-to-epub"
 
 
 viewHeader : Lang -> Texts -> Html Msg

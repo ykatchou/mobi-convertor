@@ -25,7 +25,7 @@ used.discard(meta["resolve"]["root"])
 packages = sorted((p for p in meta["packages"] if p["id"] in used), key=lambda p: (p["name"], p["version"]))
 
 print(f"""latex-to-epub is free software, under the GNU GPL version 3 or later (see
-LICENSE). Sources: https://github.com/ykatchou/mobi-convertor
+LICENSE). Sources: https://github.com/ykatchou/paper-to-epub
 It contains the components below, under their own licenses.
 
 Also included: libxml2 and libxslt (MIT), LaTeX packages (LPPL, MIT; see texmf/ in
