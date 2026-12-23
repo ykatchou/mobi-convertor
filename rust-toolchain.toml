@@ -1,0 +1,4 @@
+# Version minimale exigée par le moteur LaTeX embarqué ; rustup l'installe seul si besoin.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy"]

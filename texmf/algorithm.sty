@@ -1,0 +1,12 @@
+% Remplaçant minimal d'algorithm.sty (latex-to-epub, GPL 3 ou ultérieure) : déclare le flottant « algorithm ».
+\ProvidesPackage{algorithm}
+\DeclareOption*{}
+\ProcessOptions\relax
+\RequirePackage{float}
+\RequirePackage{ifthen}
+\providecommand{\ALG@name}{Algorithm}
+\providecommand{\listalgorithmname}{List of Algorithms}
+\floatstyle{ruled}
+\newfloat{algorithm}{htbp}{loa}
+\floatname{algorithm}{\ALG@name}
+\newcommand{\listofalgorithms}{}

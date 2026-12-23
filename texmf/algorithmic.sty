@@ -1,0 +1,78 @@
+% Remplaçant d'algorithmic.sty écrit pour latex-to-epub (GPL 3 ou ultérieure).
+% Mêmes commandes que le package d'origine ; la mise en page revient au moteur de conversion.
+\ProvidesPackage{algorithmic}
+\newif\ifALC@noend
+\DeclareOption{noend}{\ALC@noendtrue}
+\DeclareOption*{}
+\ProcessOptions\relax
+\newcounter{ALC@line}
+\newlength{\ALC@tlm}
+\newlength{\algorithmicindent}
+\setlength{\algorithmicindent}{1em}
+\newif\ifALC@number
+\newcommand{\ALC@lno}{\ifALC@number\arabic{ALC@line}:\fi}
+\newenvironment{algorithmic}[1][0]{%
+  \ifnum#1>0\relax\ALC@numbertrue\else\ALC@numberfalse\fi
+  \global\ALC@tlm=0pt\relax
+  \list{}{}}{\endlist}
+\newcommand{\ALC@it}{\refstepcounter{ALC@line}\item}
+\newcommand{\ALC@in}{\global\advance\ALC@tlm by \algorithmicindent\relax}
+\newcommand{\ALC@out}{\global\advance\ALC@tlm by -\algorithmicindent\relax}
+\newcommand{\ALC@close}[1]{\ALC@out\ifALC@noend\else\ALC@it#1\fi}
+\newcommand{\ALC@com}[1]{\ifx\relax#1\relax\else\ \algorithmiccomment{#1}\fi}
+\newcommand{\algorithmicrequire}{\textbf{Require:}}
+\newcommand{\algorithmicensure}{\textbf{Ensure:}}
+\newcommand{\algorithmicinput}{\textbf{Input:}}
+\newcommand{\algorithmicoutput}{\textbf{Output:}}
+\newcommand{\algorithmiccomment}[1]{\{#1\}}
+\newcommand{\algorithmicend}{\textbf{end}}
+\newcommand{\algorithmicif}{\textbf{if}}
+\newcommand{\algorithmicthen}{\textbf{then}}
+\newcommand{\algorithmicelse}{\textbf{else}}
+\newcommand{\algorithmicelsif}{\algorithmicelse\ \algorithmicif}
+\newcommand{\algorithmicendif}{\algorithmicend\ \algorithmicif}
+\newcommand{\algorithmicfor}{\textbf{for}}
+\newcommand{\algorithmicforall}{\textbf{for all}}
+\newcommand{\algorithmicdo}{\textbf{do}}
+\newcommand{\algorithmicendfor}{\algorithmicend\ \algorithmicfor}
+\newcommand{\algorithmicwhile}{\textbf{while}}
+\newcommand{\algorithmicendwhile}{\algorithmicend\ \algorithmicwhile}
+\newcommand{\algorithmicloop}{\textbf{loop}}
+\newcommand{\algorithmicendloop}{\algorithmicend\ \algorithmicloop}
+\newcommand{\algorithmicrepeat}{\textbf{repeat}}
+\newcommand{\algorithmicuntil}{\textbf{until}}
+\newcommand{\algorithmicprint}{\textbf{print}}
+\newcommand{\algorithmicreturn}{\textbf{return}}
+\newcommand{\algorithmicand}{\textbf{and}}
+\newcommand{\algorithmicor}{\textbf{or}}
+\newcommand{\algorithmicnot}{\textbf{not}}
+\newcommand{\algorithmicto}{\textbf{to}}
+\newcommand{\algorithmictrue}{\textbf{true}}
+\newcommand{\algorithmicfalse}{\textbf{false}}
+\newcommand{\STATE}{\ALC@it}
+\newcommand{\REQUIRE}{\item[\algorithmicrequire]}
+\newcommand{\ENSURE}{\item[\algorithmicensure]}
+\newcommand{\INPUT}{\item[\algorithmicinput]}
+\newcommand{\OUTPUT}{\item[\algorithmicoutput]}
+\newcommand{\PRINT}{\ALC@it\algorithmicprint{} }
+\newcommand{\RETURN}{\ALC@it\algorithmicreturn{} }
+\newcommand{\COMMENT}[1]{\algorithmiccomment{#1}}
+\newcommand{\AND}{\algorithmicand{} }
+\newcommand{\OR}{\algorithmicor{} }
+\newcommand{\NOT}{\algorithmicnot{} }
+\newcommand{\TO}{\algorithmicto{} }
+\newcommand{\TRUE}{\algorithmictrue{} }
+\newcommand{\FALSE}{\algorithmicfalse{} }
+\newcommand{\IF}[2][]{\ALC@it\algorithmicif\ #2\ \algorithmicthen\ALC@com{#1}\ALC@in}
+\newcommand{\ELSE}[1][]{\ALC@out\ALC@it\algorithmicelse\ALC@com{#1}\ALC@in}
+\newcommand{\ELSIF}[2][]{\ALC@out\ALC@it\algorithmicelsif\ #2\ \algorithmicthen\ALC@com{#1}\ALC@in}
+\newcommand{\ENDIF}{\ALC@close{\algorithmicendif}}
+\newcommand{\FOR}[2][]{\ALC@it\algorithmicfor\ #2\ \algorithmicdo\ALC@com{#1}\ALC@in}
+\newcommand{\FORALL}[2][]{\ALC@it\algorithmicforall\ #2\ \algorithmicdo\ALC@com{#1}\ALC@in}
+\newcommand{\ENDFOR}{\ALC@close{\algorithmicendfor}}
+\newcommand{\WHILE}[2][]{\ALC@it\algorithmicwhile\ #2\ \algorithmicdo\ALC@com{#1}\ALC@in}
+\newcommand{\ENDWHILE}{\ALC@close{\algorithmicendwhile}}
+\newcommand{\LOOP}[1][]{\ALC@it\algorithmicloop\ALC@com{#1}\ALC@in}
+\newcommand{\ENDLOOP}{\ALC@close{\algorithmicendloop}}
+\newcommand{\REPEAT}[1][]{\ALC@it\algorithmicrepeat\ALC@com{#1}\ALC@in}
+\newcommand{\UNTIL}[1]{\ALC@out\ALC@it\algorithmicuntil\ #1}

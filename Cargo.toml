@@ -1,0 +1,102 @@
+[package]
+name = "latex-to-epub"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/ykatchou/mobi-convertor"
+rust-version = "1.100"
+description = "Convertit un article arXiv, PDF, HTML ou LaTeX en EPUB ou MOBI pour liseuse"
+
+[dependencies]
+# Moteur LaTeX -> HTML d'arXiv. La 0.8.0 de crates.io exige Rust nightly : on épingle la 0.8.1-rc2.
+latexml = { git = "https://github.com/dginev/latexml-oxide", rev = "134f9007fed9376efa3c5ba76ca142a4cc9a0f7c", default-features = false }
+latexml_core = { git = "https://github.com/dginev/latexml-oxide", rev = "134f9007fed9376efa3c5ba76ca142a4cc9a0f7c" }
+latexml_package = { git = "https://github.com/dginev/latexml-oxide", rev = "134f9007fed9376efa3c5ba76ca142a4cc9a0f7c" }
+latexml_contrib = { git = "https://github.com/dginev/latexml-oxide", rev = "134f9007fed9376efa3c5ba76ca142a4cc9a0f7c" }
+hayro = "0.10.0"
+include_dir = "0.7"
+anyhow = "1.0.105"
+base64 = "0.22"
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+clap = { version = "4.6.10", features = ["derive"] }
+data-url = "0.3.2"
+ego-tree = "0.11.1"
+epub-builder = { version = "0.9.0", default-features = false, features = ["zip-library"] }
+flate2 = "1.1.11"
+html-escape = "0.3.1"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+percent-encoding = "2.3.2"
+png = "0.18.1"
+ratex-katex-fonts = "0.1.16"
+ratex-layout = "0.1.16"
+ratex-parser = "0.1.16"
+ratex-render = { version = "0.1.16", features = ["embed-fonts"] }
+ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
+ratex-types = "0.1.16"
+rayon = "1.12.0"
+regex = "1.13.2"
+resvg = "0.51.0"
+scraper = "0.29.0"
+serde_json = "1.0.157"
+tar = "0.4.47"
+tempfile = "3.27.0"
+textwrap = "0.16.4"
+url = "2.5.9"
+uuid = { version = "1.30.0", features = ["v5"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+kindling-mobi = "0.46.4"
+pdf-inspector = "1.27.2"
+
+# En WebAssembly, le navigateur télécharge à notre place.
+[target.'cfg(not(target_os = "wasi"))'.dependencies]
+gag = "1.0.0"
+ureq = "3.6.0"
+
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+# Dépendances optimisées même en debug : le rendu des formules et des figures est coûteux.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+# Sauf le moteur LaTeX, trop long à optimiser pour le développement courant.
+[profile.dev.package.latexml]
+opt-level = 0
+debug = false
+
+[profile.dev.package.latexml_core]
+opt-level = 0
+debug = false
+
+[profile.dev.package.latexml_engine]
+opt-level = 0
+debug = false
+
+[profile.dev.package.latexml_package]
+opt-level = 0
+debug = false
+
+[profile.dev.package.latexml_contrib]
+opt-level = 0
+debug = false
+
+[profile.dev.package.latexml_post]
+opt-level = 0
+debug = false
+
+[profile.dev.package.latexml_math_parser]
+opt-level = 0
+debug = false
+
+[dev-dependencies]
+roxmltree = "0.21.3"
+
+[profile.web]
+inherits = "release"
+opt-level = 2
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true

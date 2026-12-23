@@ -1,0 +1,28 @@
+diff --git a/latexml_oxide/src/format_dumps.rs b/latexml_oxide/src/format_dumps.rs
+index 2448d50..ba161a1 100644
+--- a/latexml_oxide/src/format_dumps.rs
++++ b/latexml_oxide/src/format_dumps.rs
+@@ -137,6 +137,10 @@ struct InFlight {
+ pub fn cancel_builds_on_interrupt() { CANCEL_ON_INTERRUPT.store(true, Ordering::Release); }
+ 
+ /// Installs, once per process, the interrupt handler [`cancel_builds_on_interrupt`] asks for.
++#[cfg(target_os = "wasi")]
++fn install_interrupt_handler() {}
++
++#[cfg(not(target_os = "wasi"))]
+ fn install_interrupt_handler() {
+   static INSTALLED: Once = Once::new();
+   INSTALLED.call_once(|| {
+diff --git a/latexml_oxide/src/heap_trim.rs b/latexml_oxide/src/heap_trim.rs
+index 28de961..61be5ce 100644
+--- a/latexml_oxide/src/heap_trim.rs
++++ b/latexml_oxide/src/heap_trim.rs
+@@ -25,7 +25,7 @@ pub fn release_free_heap() {
+ 
+ /// Purge mimalloc's free pages (skipped under `dhat-heap`).
+ pub fn collect_rust_heap() {
+-  #[cfg(not(feature = "dhat-heap"))]
++  #[cfg(not(any(feature = "dhat-heap", target_os = "wasi")))]
+   // SAFETY: `mi_collect(true)` only purges unused mimalloc pages; live allocations remain valid.
+   unsafe {
+     libmimalloc_sys::mi_collect(true);

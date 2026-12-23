@@ -1,0 +1,54 @@
+/* Volontairement sobre : police, marges, interligne et justification restent au choix du lecteur. */
+h1, h2, h3, h4 { text-align: left; line-height: 1.25; page-break-after: avoid; break-after: avoid; hyphens: none; -webkit-hyphens: none; }
+h1 { font-size: 1.5em; margin: 0.6em 0 0.8em; }
+h2 { font-size: 1.25em; margin: 1.4em 0 0.6em; }
+h3 { font-size: 1.1em; margin: 1.2em 0 0.5em; }
+h4 { font-size: 1em; margin: 1em 0 0.4em; }
+p { margin: 0; text-indent: 1.2em; }
+h1 + p, h2 + p, h3 + p, h4 + p, p.c, div > p:first-child, .cell p { text-indent: 0; }
+a { color: inherit; text-decoration: none; }
+a[href^="http"] { text-decoration: underline; }
+sub, sup { font-size: 0.7em; line-height: 0; }
+code { font-size: 0.9em; }
+.sc { font-variant: small-caps; }
+.nb { white-space: nowrap; }
+
+/* Formules */
+img.im { max-width: 100%; height: auto; }
+.eq { margin: 0.7em 0; text-align: center; text-indent: 0; page-break-inside: avoid; break-inside: avoid; }
+.eq.multi { text-align: left; }
+.eq .l { margin: 0.25em 0; }
+.eq .k { padding-left: 1.5em; }
+.eq img.dm { max-width: 100%; height: auto; vertical-align: middle; }
+.eqno { float: right; margin-left: 0.5em; }
+
+/* Énoncés, preuves, listes */
+.thm { margin: 1em 0; padding-left: 0.7em; border-left: 3px solid #888; }
+.prf { margin: 0.8em 0; }
+.item { margin: 0.4em 0 0.4em 1.3em; }
+.quote { margin: 0.8em 1.3em; }
+.abs { margin: 1em 0; }
+
+/* Figures, tableaux, algorithmes */
+.fig { margin: 1.2em 0; text-indent: 0; }
+.fig .fig { margin: 0.6em 0; }
+.img { text-align: center; text-indent: 0; page-break-inside: avoid; break-inside: avoid; }
+.img img { max-width: 100%; height: auto; }
+p.cap { font-size: 0.85em; text-indent: 0; margin: 0.5em 0; }
+table { border-collapse: collapse; margin: 0.6em auto; font-size: 0.85em; }
+table.mid { font-size: 0.7em; }
+table.big { font-size: 0.55em; }
+td, th { padding: 0.2em 0.35em; text-align: left; vertical-align: top; font-weight: normal; text-indent: 0; }
+.ac { text-align: center; }
+.ar { text-align: right; }
+.bt { border-top: 1px solid #000; }
+.bb { border-bottom: 1px solid #000; }
+.code { margin: 0.8em 0; font-size: 0.85em; border-top: 1px solid #888; border-bottom: 1px solid #888; padding: 0.3em 0; }
+p.ln, div > p.ln:first-child { padding-left: 2em; text-indent: -2em; text-align: left; }
+.mono .ln, pre { font-family: monospace; white-space: pre-wrap; }
+
+/* Bibliographie, notes, page de titre */
+p.bib { text-indent: -1.2em; margin: 0 0 0.5em 1.2em; font-size: 0.9em; text-align: left; }
+aside { font-size: 0.85em; margin-top: 0.8em; border-top: 1px solid #888; padding-top: 0.4em; }
+p.au { text-indent: 0; font-style: italic; margin-bottom: 0.4em; }
+p.src { text-indent: 0; font-size: 0.85em; margin-bottom: 1.2em; }

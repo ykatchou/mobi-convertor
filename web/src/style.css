@@ -1,0 +1,603 @@
+/*
+ * Système de design « Liseré », repris du portfolio : jetons, base, mise en page, boutons, segments.
+ * Ce qui est propre au convertisseur est en fin de fichier.
+ *
+ * - le blanc domine ;
+ * - le bleu agit (actions, navigation, liens) ;
+ * - l'orange signale (en cours, attention), sans jamais alarmer.
+ * Signature : le liseré, deux fines lignes bleue et orange séparées d'un filet blanc.
+ *
+ * Texte à 7:1 au moins sur chacun des fonds où il apparaît (WCAG AAA).
+ */
+
+@font-face {
+  font-family: "Lexend";
+  src: url("fonts/Lexend-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lexend";
+  src: url("fonts/Lexend-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lexend";
+  src: url("fonts/Lexend-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* ── Jetons ─────────────────────────────────────────────────────────── */
+
+:root {
+  /* Fonds et texte */
+  --fond: #ffffff;
+  --fond-doux: #f5f7fa;
+  --encre: #1a2230;
+  --texte-secondaire: #404857;
+  --bordure: #d8dee6;
+
+  /* Bleu : agit */
+  --bleu: #1e4b8f;
+  --bleu-fonce: #163a70;
+  --bleu-clair: #e8eef8;
+
+  /* Orange : signale */
+  --orange-lisere: #ea7a2b; /* décor uniquement, jamais de texte */
+  --orange-texte: #86380b; /* jamais sur bleu clair */
+  --orange-clair: #fdf0e6;
+
+  /* Neutres (jamais pour du texte) */
+  --gris-clair: #eef1f5;
+  --gris-trait: #c3ccd8;
+
+  /* Liseré */
+  --lisere: linear-gradient(
+    var(--bleu) 0 3px,
+    transparent 3px 6px,
+    var(--orange-lisere) 6px 9px
+  );
+
+  /* Grille de 8 px */
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 16px;
+  --e4: 24px;
+  --e5: 32px;
+  --e6: 48px;
+
+  --rayon-carte: 12px;
+  --rayon-bouton: 14px;
+  --cible: 48px;
+
+  --police: "Lexend", "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Tout le texte est en rem : la base fixe l'échelle. 84,375 % de 16 px
+   donne 13,5 px, et un corps de texte à 16 px. */
+html {
+  font-size: 84.375%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--encre);
+  font-family: var(--police);
+  font-size: 1.1875rem; /* 16 px */
+  line-height: 1.474; /* 28 px */
+  font-weight: 400;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  margin: 0;
+}
+
+h1 {
+  font-size: 2.25rem; /* 30 px */
+  line-height: 1.222;
+}
+
+h2 {
+  font-size: 1.375rem; /* 18,5 px */
+  line-height: 1.273;
+}
+
+h3 {
+  font-size: 1.1875rem;
+  line-height: 1.474;
+}
+
+p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+a {
+  color: var(--bleu);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--bleu-fonce);
+}
+
+/* Focus toujours visible : anneau bleu de 3 px. */
+:focus-visible {
+  outline: 3px solid var(--bleu);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lien-evitement {
+  position: absolute;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  left: var(--e3);
+  top: -100px;
+  padding: var(--e2) var(--e3);
+  background: var(--bleu);
+  color: #fff;
+  font-weight: 700;
+  border-radius: var(--rayon-bouton);
+  z-index: 10;
+}
+
+.lien-evitement:focus {
+  top: var(--e3);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ── Le liseré ──────────────────────────────────────────────────────── */
+
+.lisere {
+  height: 9px;
+  width: 100%;
+  background: var(--lisere);
+}
+
+/* ── Mise en page ───────────────────────────────────────────────────── */
+
+.conteneur {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--e4);
+}
+
+.entete {
+  padding: var(--e4) 0 0;
+}
+
+.entete-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  padding-bottom: var(--e3);
+}
+
+.logo {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--e2);
+  color: var(--encre);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.375rem;
+  line-height: 1.273;
+}
+
+.logo:hover {
+  color: var(--encre);
+}
+
+/* Le liseré sous le logo. */
+.logo::after {
+  content: "";
+  display: block;
+  height: 9px;
+  width: 100%;
+  background: var(--lisere);
+}
+
+.nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  padding: 0 var(--e3);
+  border-radius: var(--rayon-bouton);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  background: var(--bleu-clair);
+}
+
+.nav a[aria-current="page"] {
+  background: var(--bleu-clair);
+  color: var(--bleu-fonce);
+}
+
+main.conteneur {
+  padding-top: var(--e6);
+  padding-bottom: var(--e6);
+}
+
+.intro {
+  display: grid;
+  gap: var(--e3);
+  margin-bottom: var(--e6);
+}
+
+.intro .accroche {
+  color: var(--texte-secondaire);
+  font-size: 1.375rem;
+  line-height: 1.4;
+}
+
+.pied {
+  margin-top: var(--e6);
+  background: var(--fond-doux);
+}
+
+.pied .conteneur {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3);
+  justify-content: space-between;
+  align-items: center;
+  padding-top: var(--e4);
+  padding-bottom: var(--e4);
+  color: var(--texte-secondaire);
+  font-size: 1.0625rem; /* 14,5 px */
+  line-height: 1.53;
+}
+
+/* ── Boutons ────────────────────────────────────────────────────────── */
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e2);
+  min-height: var(--cible);
+  padding: 0 var(--e4);
+  border-radius: var(--rayon-bouton);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bouton-principal {
+  background: var(--bleu);
+  border: 2px solid var(--bleu);
+  color: #fff;
+}
+
+.bouton-principal:hover {
+  background: var(--bleu-fonce);
+  border-color: var(--bleu-fonce);
+  color: #fff;
+}
+
+.bouton-secondaire {
+  background: var(--fond);
+  border: 2px solid var(--bleu);
+  color: var(--bleu);
+}
+
+.bouton-secondaire:hover {
+  background: var(--bleu-clair);
+  color: var(--bleu-fonce);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+.filtre {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.filtre legend {
+  padding: 0;
+  margin-bottom: var(--e2);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--texte-secondaire);
+}
+
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+  padding: var(--e1);
+  background: var(--gris-clair);
+  border-radius: var(--rayon-bouton);
+}
+
+.segments button {
+  min-height: 44px;
+  min-width: var(--cible);
+  padding: 0 var(--e3);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--encre);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segments button:hover {
+  background: var(--fond);
+}
+
+.segments button[aria-pressed="true"] {
+  background: var(--bleu);
+  color: #fff;
+}
+
+.nav button {
+  min-height: var(--cible);
+  padding: 0 var(--e3);
+  border: 0;
+  border-radius: var(--rayon-bouton);
+  background: none;
+  color: var(--bleu);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav button:hover {
+  background: var(--bleu-clair);
+  color: var(--bleu-fonce);
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.875rem;
+    line-height: 1.2;
+  }
+}
+
+.pied-liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2) var(--e4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Convertisseur ──────────────────────────────────────────────────── */
+
+/* Deux colonnes : l'outil, et la promesse de confidentialité à côté. */
+.atelier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  gap: var(--e6);
+  align-items: start;
+}
+
+.local {
+  display: grid;
+  gap: var(--e3);
+  padding: var(--e4);
+  background: var(--bleu-clair);
+  border-radius: var(--rayon-carte);
+}
+
+.local h2 {
+  color: var(--bleu-fonce);
+}
+
+/* Assez étroit pour passer sur une colonne : la promesse reste avant l'outil. */
+@media (max-width: 860px) {
+  main.conteneur {
+    padding-top: var(--e5);
+    padding-bottom: var(--e5);
+  }
+  .atelier {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e5);
+  }
+  .local {
+    order: -1;
+  }
+  .intro {
+    margin-bottom: var(--e5);
+  }
+}
+
+.formulaire,
+.etat {
+  display: grid;
+  gap: var(--e4);
+  justify-items: start;
+}
+
+.champ {
+  display: grid;
+  gap: var(--e2);
+  width: 100%;
+}
+
+.champ label {
+  font-weight: 600;
+}
+
+.champ input {
+  width: 100%;
+  min-height: var(--cible);
+  padding: 0 var(--e3);
+  border: 2px solid var(--texte-secondaire);
+  border-radius: var(--rayon-bouton);
+  background: var(--fond);
+  color: var(--encre);
+  font: inherit;
+}
+
+.champ input:focus-visible {
+  border-color: var(--bleu);
+  border-radius: var(--rayon-bouton);
+}
+
+.champ input::placeholder {
+  color: var(--texte-secondaire);
+  opacity: 1;
+}
+
+.depot,
+.choisi {
+  display: grid;
+  gap: var(--e3);
+  justify-items: start;
+  width: 100%;
+  padding: var(--e4);
+  border: 2px dashed var(--gris-trait);
+  border-radius: var(--rayon-carte);
+}
+
+.choisi {
+  border: 2px solid var(--bleu);
+  overflow-wrap: anywhere;
+}
+
+.survol .depot {
+  border-color: var(--bleu);
+  background: var(--bleu-clair);
+}
+
+.depot p,
+.aide {
+  color: var(--texte-secondaire);
+  font-size: 1.0625rem;
+}
+
+.depot input:focus-visible + label {
+  outline: 3px solid var(--bleu);
+  outline-offset: 3px;
+}
+
+.filtre .aide {
+  margin-top: var(--e2);
+}
+
+.probleme {
+  width: 100%;
+  max-width: none;
+  padding: var(--e3) var(--e4);
+  border-radius: var(--rayon-carte);
+  background: var(--orange-clair);
+  color: var(--orange-texte);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.barre {
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--gris-clair);
+  overflow: hidden;
+}
+
+.barre div {
+  height: 100%;
+  border-radius: 6px;
+  background: var(--bleu);
+  transition: width 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Reflet qui parcourt la barre : le travail continue, même quand elle n'avance pas. */
+.barre div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: reflet 1.6s linear infinite;
+}
+
+@keyframes reflet {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.fichier {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.reserves {
+  display: grid;
+  gap: var(--e2);
+  margin: 0;
+  padding-left: var(--e4);
+  overflow-wrap: anywhere;
+}

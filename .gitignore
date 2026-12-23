@@ -1,0 +1,6 @@
+target/
+*.epub
+web/dist/
+web/elm-stuff/
+web/node_modules/
+.DS_Store

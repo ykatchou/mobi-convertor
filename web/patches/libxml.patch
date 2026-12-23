@@ -1,0 +1,28 @@
+diff --git a/src/c_helpers.rs b/src/c_helpers.rs
+index db7cba6..4d04256 100644
+--- a/src/c_helpers.rs
++++ b/src/c_helpers.rs
+@@ -178,6 +178,7 @@ pub fn xmlXPathObjectGetNodes(val: xmlXPathObjectPtr, size: size_t) -> Vec<xmlNo
+ #[cfg(any(
+   target_family = "unix",
+   target_os = "macos",
++  target_os = "wasi",
+   all(target_family = "windows", target_env = "gnu")
+ ))]
+ pub fn bindgenFree(val: *mut c_void) {
+@@ -195,3 +196,15 @@ pub fn bindgenFree(val: *mut c_void) {
+     libc::free(val as *mut c_void);
+   }
+ }
++
++/// libxml2 built without threads has plain globals instead of these accessors.
++#[cfg(target_os = "wasi")]
++#[allow(non_snake_case)]
++pub unsafe fn __xmlStructuredError() -> *mut xmlStructuredErrorFunc {
++  &raw mut xmlStructuredError
++}
++#[cfg(target_os = "wasi")]
++#[allow(non_snake_case)]
++pub unsafe fn __xmlStructuredErrorContext() -> *mut *mut c_void {
++  &raw mut xmlStructuredErrorContext
++}
