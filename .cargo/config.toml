@@ -1,3 +1,4 @@
 [env]
 # Le moteur LaTeX est utilisé sans TeX : ne chercher ni ne lier libkpathsea.
 KPATHSEA_NO_LINK = "1"
+KPATHSEA_SKIP_TOOLCHAIN_CHECK = "1"

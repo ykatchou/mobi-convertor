@@ -85,7 +85,7 @@ cp "$root/rust-toolchain.toml" "$app/"
 } >"$app/Cargo.toml.new"
 cmp -s "$app/Cargo.toml.new" "$app/Cargo.toml" || cp "$app/Cargo.toml.new" "$app/Cargo.toml"
 
-export KPATHSEA_NO_LINK=1 PKG_CONFIG_ALLOW_CROSS=1
+export KPATHSEA_NO_LINK=1 KPATHSEA_SKIP_TOOLCHAIN_CHECK=1 PKG_CONFIG_ALLOW_CROSS=1
 export PKG_CONFIG_LIBDIR_wasm32_wasip1=$prefix/lib/pkgconfig PKG_CONFIG_PATH_wasm32_wasip1=$prefix/lib/pkgconfig
 export CC_wasm32_wasip1=$SDK/bin/clang CXX_wasm32_wasip1=$SDK/bin/clang++ AR_wasm32_wasip1=$SDK/bin/llvm-ar
 export CFLAGS_wasm32_wasip1="--sysroot=$sysroot" CXXFLAGS_wasm32_wasip1="--sysroot=$sysroot"
