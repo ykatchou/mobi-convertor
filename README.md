@@ -1,95 +1,103 @@
-# latex-to-epub
+# paper-to-epub
 
-Convertit un article scientifique (arXiv, PDF, HTML ou LaTeX) en EPUB agréable à lire sur liseuse,
-en ligne de commande ou dans une [page web](#page-web) qui travaille entièrement dans le navigateur.
+Turn a scientific paper into an EPUB that reads well on an e-reader.
+
+**Use it in your browser: https://ykatchou.github.io/paper-to-epub/**
+
+Paste an arXiv link, or open a PDF, HTML or LaTeX file. Everything runs on your device: your files are never uploaded.
+The only outside request goes to arxiv.org, to download the paper when you paste a link.
+
+## What you get
+
+- **Simple formulas** (`x_i`, `α ≤ 0.05`) become real text and follow the font and size you choose.
+- **Other formulas** become sharp images, aligned with the text and scaled with it.
+- **Wide equations** are broken at operators instead of being shrunk.
+- A cover, a table of contents, and clickable footnotes, cross-references and citations.
+- SVG figures are converted to PNG, and large images are scaled down.
+- Font, margins and line spacing stay under the reader's control.
+
+## Reading on a Kindle
+
+A Kindle does not open EPUB files copied over USB. Use [Send to Kindle](https://www.amazon.com/sendtokindle) instead.
+Note that it uploads the book to Amazon.
+
+## Input formats
+
+| Input | Notes |
+|---|---|
+| arXiv link or number | Uses arXiv's HTML version when there is one, then the LaTeX sources, then the PDF |
+| HTML | A saved page, with its images if there are any |
+| LaTeX | `.tex`, `.zip` or `.tar.gz`; no TeX installation needed |
+| PDF | Less accurate, see below |
+
+A PDF does not describe the structure of its text, so it has to be guessed. Paragraphs, headings, footnotes and columns
+are rebuilt; displayed equations, tables and figures are cropped as images and kept in place. HTML and LaTeX give better
+results, especially for inline formulas. Scanned PDFs are rejected.
+
+### Limitations
+
+- From LaTeX, TikZ drawings and `expl3` packages (such as `siunitx`) are not rendered, as they would require TeX Live.
+  arXiv's HTML version usually includes them.
+- PostScript (EPS) figures are not supported.
+- Very wide tables are shown in small type.
+
+## Command line
+
+The same converter is available as a command-line program, `latex-to-epub`. Its messages are in French. There are no
+prebuilt binaries, so install it from source:
 
 ```sh
 cargo install --path .
 
-latex-to-epub https://arxiv.org/abs/2612.18601v1     # ou simplement 2612.18601v1
-latex-to-epub article.html -o article.epub
-latex-to-epub article.pdf
-latex-to-epub sources.tar.gz                         # .tex, .zip ou dossier également
+latex-to-epub https://arxiv.org/abs/2612.18601v1     # or just 2612.18601v1
+latex-to-epub paper.html -o paper.epub
+latex-to-epub paper.pdf
+latex-to-epub sources.tar.gz                         # also .tex, .zip or a folder
 ```
 
-## Ce que fait la conversion
-
-- **Formules simples** (`x_i`, `α ≤ 0.05`) en vrai texte : elles suivent la police et la taille choisies.
-- **Autres formules** en images nettes, alignées sur la ligne de base et dimensionnées en `em`.
-- **Équations trop larges** coupées aux opérateurs plutôt que réduites.
-- Table des matières, notes de bas de page, renvois et citations cliquables, couverture.
-- Figures SVG converties en PNG, grandes images réduites.
-- Police, marges et interligne laissés au choix du lecteur.
-
-## Options
-
-| Option | Effet |
+| Option | Effect |
 |---|---|
-| `-o FICHIER` | fichier produit |
-| `--math png\|svg\|mathml` | `png` (défaut) marche partout ; `svg` est plus net ; `mathml` convient à Apple Books, Thorium ou KOReader |
-| `--line-width EM` | largeur d'écran visée (26 par défaut) ; diminuer si vous lisez en gros caractères |
-| `--grayscale` | figures en niveaux de gris, fichier plus léger |
-| `--from-source` | pour arXiv, partir du LaTeX plutôt que du HTML |
+| `-o FILE` | Output file |
+| `--math png\|svg\|mathml` | `png` (default) works everywhere; `svg` is sharper; `mathml` suits Apple Books, Thorium and KOReader |
+| `--line-width EM` | Target screen width (default: 26); lower it if you read in large type |
+| `--grayscale` | Grayscale figures, for a smaller file |
+| `--from-source` | For arXiv, start from the LaTeX sources instead of the HTML |
 
-## Entrées LaTeX
+Building requires Rust 1.100, which rustup installs automatically, plus `libxml2` and `libxslt`. macOS provides both with
+Xcode. On Debian or Ubuntu, install `libxml2-dev libxslt1-dev libclang-dev` (not tested yet).
 
-Rien à installer : ni TeX Live, ni outil externe. Le moteur d'arXiv,
-[latexml-oxide](https://github.com/dginev/latexml-oxide), est compilé dans l'exécutable avec les définitions des
-packages courants (`texmf/` contient ceux qu'il lui faut en version d'origine). Les figures PDF sont dessinées par
-[hayro](https://github.com/LaurenzV/hayro).
+## Web page
 
-Pour arXiv, la version HTML est utilisée quand elle existe ; `--from-source` force le passage par le LaTeX.
-
-La compilation demande Rust 1.100 (installé automatiquement par rustup) ainsi que `libxml2` et `libxslt`, fournis par
-macOS avec Xcode ; sous Debian/Ubuntu : `apt install libxml2-dev libxslt1-dev libclang-dev`.
-
-## Entrées PDF
-
-Un PDF ne contient pas la structure du texte : elle est devinée. Les paragraphes, titres, notes et colonnes sont
-reconstitués ; équations hors-texte, tableaux et figures sont découpés en images à leur place. Le résultat est moins
-bon qu'à partir du HTML ou du LaTeX, surtout pour les formules au fil du texte. Les PDF numérisés sont refusés.
-
-## Page web
-
-Une page statique en Elm, en anglais (par défaut) et en français, qui exécute ce même programme compilé en
-WebAssembly. Rien n'est envoyé : les fichiers ouverts ne quittent pas l'ordinateur, et seul arXiv est contacté, pour
-télécharger l'article demandé. Le style reprend le système « Liseré » du portfolio ; les textes sont dans
-`web/src/I18n.elm`.
+A static page written in Elm, in English and French, that runs the Rust converter compiled to WebAssembly. It needs an
+up-to-date browser (2023 or later).
 
 ```sh
-./web/build.sh                              # produit web/dist
-python3 -m http.server -d web/dist 8000     # puis http://localhost:8000
+./web/build.sh                              # writes web/dist
+python3 -m http.server -d web/dist 8000     # then open http://localhost:8000
 ```
 
-`web/dist` se dépose tel quel sur n'importe quel hébergement de fichiers. Ouvrir `index.html` directement depuis le
-disque ne marche pas : les navigateurs y bloquent WebAssembly et les workers.
+Building requires macOS or Linux with `rustup`, `elm` 0.19.3 and `cmake`. Everything else is downloaded to `target/web`.
+You can host `web/dist` on any static file server. Opening `index.html` straight from disk does not work, because
+browsers block WebAssembly and workers there.
 
-La construction demande `rustup`, `elm` 0.19.3, `cmake`, et macOS ou Linux ; le reste (SDK WASI, libxml2, libxslt, copie adaptée du moteur
-LaTeX) est téléchargé dans `target/web`. `node web/test.mjs` vérifie le résultat, et
-`web/browsers.mjs` l'essaie dans Chrome, Firefox et Safari (à lancer à la main, avec Playwright).
+- `node web/test.mjs` checks the build.
+- `node web/browsers.mjs` tries it in Chrome, Firefox and Safari's engine. It needs Playwright and is run by hand.
 
-## Publication
+Every push to `main` builds the page, checks it and publishes it to GitHub Pages
+([workflow](.github/workflows/build.yml)).
 
-À chaque envoi sur `main`, `.github/workflows/build.yml` construit la page, la vérifie avec `web/test.mjs`, puis la
-publie sur GitHub Pages si le dépôt est public (*Settings > Pages > Source : GitHub Actions*).
-Le même fichier WebAssembly sert sur tous les processeurs et tous les systèmes. Il faut un navigateur à jour (2023 ou
-plus récent).
+## How it works
 
-La ligne de commande n'est pas distribuée : `cargo build --release` la compile.
+- LaTeX is converted by [latexml-oxide](https://github.com/dginev/latexml-oxide), a Rust version of LaTeXML, the engine
+  behind arXiv's HTML. It is built into the program, along with the original LaTeX packages it needs (`texmf/`).
+- Formulas are drawn by [RaTeX](https://github.com/erweixin/RaTeX), and PDF pages by
+  [hayro](https://github.com/LaurenzV/hayro).
 
-## Limites
+## License
 
-- Un Kindle n'ouvre pas les EPUB copiés par câble : passer par [Send to Kindle](https://www.amazon.com/sendtokindle), qui
-  envoie le livre à Amazon.
-- Depuis le LaTeX, les schémas TikZ et les packages `expl3` (`siunitx`...) ne sont pas rendus : ils exigeraient TeX Live.
-  Préférer alors la version HTML d'arXiv, qui les contient.
-- Les figures PostScript (EPS) ne sont pas prises en charge.
-- Les tableaux très larges sont affichés en petits caractères.
+Copyright © 2026 Yoann Katchourine. Free software under the [GNU GPL, version 3 or later](LICENSE).
 
-## Licence
-
-Copyright © 2026 Yoann Katchourine. Logiciel libre sous [GPL, version 3 ou ultérieure](LICENSE).
-
-Les composants tiers gardent leur licence : packages LaTeX de `texmf/` (LPPL et MIT, voir
-[texmf/README.md](texmf/README.md)), polices KaTeX, Lexend et STIX Two (OFL), `browser_wasi_shim` (MIT ou Apache 2.0).
-La page publiée contient la liste complète et les textes dans `THIRD-PARTY.txt`.
+Third-party components keep their own licenses: the LaTeX packages in `texmf/` (LPPL and MIT, see
+[texmf/README.md](texmf/README.md)), the KaTeX, Lexend and STIX Two fonts (OFL), and `browser_wasi_shim` (MIT or
+Apache 2.0). The published page includes the
+[full list and license texts](https://ykatchou.github.io/paper-to-epub/THIRD-PARTY.txt).
