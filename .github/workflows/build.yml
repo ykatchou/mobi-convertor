@@ -34,11 +34,11 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: target/web
+          # Le cache contient des chemins absolus, donc le nom du dépôt.
           # Code Rust inchangé : rien à recompiler. Sinon, seul le programme l'est, pas ses dépendances.
-          key: web2-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'packaging/xml-libs.sh', 'web/build.sh', 'web/patches/**') }}-${{ hashFiles('src/**', 'texmf/**', 'web/fonts/**') }}
+          key: ${{ github.event.repository.name }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'packaging/xml-libs.sh', 'web/build.sh', 'web/patches/**') }}-${{ hashFiles('src/**', 'texmf/**', 'web/fonts/**') }}
           restore-keys: |
-            web2-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'packaging/xml-libs.sh', 'web/build.sh', 'web/patches/**') }}-
-            web-
+            ${{ github.event.repository.name }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'packaging/xml-libs.sh', 'web/build.sh', 'web/patches/**') }}-
       - run: ./web/build.sh
       - run: node web/test.mjs
       - uses: actions/upload-pages-artifact@v5
