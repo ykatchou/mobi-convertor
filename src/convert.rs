@@ -112,6 +112,49 @@ fn text_of(e: ElementRef) -> String {
     squash(&s)
 }
 
+/// Largeur estimée d'une cellule, en em : la ligne entière, et son plus long morceau insécable.
+fn extent(html: &str) -> (f64, f64) {
+    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+    static WIDTH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"[ "]width:([0-9.]+)em"#).unwrap());
+    let (mut line, mut word, mut widest, mut longest) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let mut small = 0;
+    let mut at = 0;
+    let end = html.len();
+    for (from, to) in TAG.find_iter(html).map(|m| (m.start(), m.end())).chain([(end, end)]) {
+        for ch in html_escape::decode_html_entities(&html[at..from]).chars() {
+            let w = if small > 0 { 0.36 } else { 0.52 };
+            line += w;
+            word = if ch.is_whitespace() { 0.0 } else { word + w };
+            longest = longest.max(word);
+        }
+        let tag = &html[from..to];
+        if tag.starts_with("<sub") || tag.starts_with("<sup") {
+            small += 1;
+        } else if tag == "</sub>" || tag == "</sup>" {
+            small -= 1;
+        } else if let Some(w) = tag.starts_with("<img").then(|| WIDTH.captures(tag)).flatten().and_then(|c| c[1].parse::<f64>().ok()) {
+            line += w;
+            word += w;
+            longest = longest.max(word);
+        } else if tag.starts_with("<br") || tag == "</p>" || tag == "</div>" {
+            widest = widest.max(line);
+            (line, word) = (0.0, 0.0);
+        }
+        at = to;
+    }
+    (widest.max(line), longest)
+}
+
+/// Accorde les dimensions en pixels des formules à la taille du texte du tableau.
+fn shrink(html: &str, size: f64) -> String {
+    static PX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#" width="(\d+)" height="(\d+)""#).unwrap());
+    PX.replace_all(html, |c: &regex::Captures| {
+        let px = |s: &str| (s.parse::<f64>().unwrap_or(1.0) * size).round().max(1.0);
+        format!(" width=\"{}\" height=\"{}\"", px(&c[1]), px(&c[2]))
+    })
+    .into_owned()
+}
+
 pub fn convert(html: &str, math: &mut MathBank) -> Output {
     let doc = Html::parse_document(html);
     let root = ["article.ltx_document", ".ltx_document", "article", "main", "body"]
@@ -561,10 +604,17 @@ impl Conv<'_> {
             r.ancestors().filter_map(ElementRef::wrap).find(|a| has(*a, "ltx_tabular") || name(*a) == "table").is_some_and(|a| a == e)
         };
         let trs: Vec<ElementRef> = e.select(&sel("tr, .ltx_tr")).filter(own).collect();
-        let (mut body, mut cols) = (String::new(), 0);
+        struct Cell {
+            tag: &'static str,
+            class: Vec<&'static str>,
+            span: (usize, usize),
+            inner: String,
+            /// Largeur sans retour à la ligne, et largeur du plus long morceau insécable, en em.
+            width: (f64, f64),
+        }
+        let mut rows: Vec<Vec<Cell>> = vec![];
         for tr in trs {
-            let mut n = 0;
-            let mut row = String::new();
+            let mut row = vec![];
             for td in tr.child_elements().filter(|c| matches!(name(*c), "td" | "th") || has(*c, "ltx_td")) {
                 let span = |k: &str| -> usize {
                     td.attr(k)
@@ -574,7 +624,6 @@ impl Conv<'_> {
                         .unwrap_or(1)
                 };
                 let (cs, rs) = (span("colspan"), span("rowspan"));
-                n += cs;
                 let mut class = vec![];
                 for (c, short) in [("ltx_align_center", "ac"), ("ltx_align_right", "ar"), ("ltx_border_t", "bt"), ("ltx_border_tt", "bt"), ("ltx_border_b", "bb"), ("ltx_border_bb", "bb")] {
                     if has(td, c) && !class.contains(&short) {
@@ -590,33 +639,57 @@ impl Conv<'_> {
                 } else {
                     tidy(self.children(td).trim())
                 };
-                let t = if name(td) == "th" { "th" } else { "td" };
-                row.push_str(&format!("<{t}"));
-                if !class.is_empty() {
-                    row.push_str(&format!(" class=\"{}\"", class.join(" ")));
-                }
-                if cs > 1 {
-                    row.push_str(&format!(" colspan=\"{cs}\""));
-                }
-                if rs > 1 {
-                    row.push_str(&format!(" rowspan=\"{rs}\""));
-                }
-                row.push_str(&format!(">{inner}</{t}>"));
+                let tag = if name(td) == "th" { "th" } else { "td" };
+                row.push(Cell { tag, class, span: (cs, rs), width: extent(&inner), inner });
             }
-            if n > 0 {
-                body.push_str(&format!("<tr>{row}</tr>\n"));
-                cols = cols.max(n);
+            if !row.is_empty() {
+                rows.push(row);
             }
         }
-        if body.is_empty() {
+        if rows.is_empty() {
             return;
         }
-        let class = match cols {
-            0..=5 => "",
-            6..=8 => " class=\"mid\"",
-            _ => " class=\"big\"",
-        };
-        self.out.push_str(&format!("<table{class}{id}>\n{body}</table>\n"));
+        // Une cellule courte avec des chiffres ou une formule ne se coupe pas ; une phrase, si.
+        let solid = |c: &Cell| c.width.0 <= 11.0 && (c.inner.contains("<img") || c.inner.contains(|x: char| x.is_ascii_digit()));
+        let mut columns: Vec<f64> = vec![];
+        for row in &rows {
+            let mut k = 0;
+            for c in row {
+                columns.resize(columns.len().max(k + c.span.0), 0.0);
+                if c.span.0 == 1 {
+                    let need = if solid(c) { c.width.0 } else { c.width.0.min(c.width.1.max(7.0)) };
+                    columns[k] = columns[k].max(need);
+                }
+                k += c.span.0;
+            }
+        }
+        let total: f64 = columns.iter().map(|w| w + 0.7).sum();
+        let fit = self.math.line_em / total;
+        // Des classes plutôt qu'un style : plus de lecteurs les respectent.
+        let (class, size) = [("t85", 0.85), ("t75", 0.75), ("t65", 0.65), ("t55", 0.55)].into_iter().find(|t| t.1 <= fit).unwrap_or(("t50", 0.5));
+        let fits = size <= fit;
+        let mut body = String::new();
+        for row in rows {
+            body.push_str("<tr>");
+            for mut c in row {
+                if fits && c.span.0 == 1 && solid(&c) {
+                    c.class.push("nb");
+                }
+                body.push_str(&format!("<{}", c.tag));
+                if !c.class.is_empty() {
+                    body.push_str(&format!(" class=\"{}\"", c.class.join(" ")));
+                }
+                if c.span.0 > 1 {
+                    body.push_str(&format!(" colspan=\"{}\"", c.span.0));
+                }
+                if c.span.1 > 1 {
+                    body.push_str(&format!(" rowspan=\"{}\"", c.span.1));
+                }
+                body.push_str(&format!(">{}</{}>", shrink(&c.inner, size), c.tag));
+            }
+            body.push_str("</tr>\n");
+        }
+        self.out.push_str(&format!("<table class=\"{class}\"{id}>\n{body}</table>\n"));
     }
 
     fn children(&mut self, e: ElementRef) -> String {

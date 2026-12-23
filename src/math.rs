@@ -22,7 +22,10 @@ pub enum MathMode {
 /// Les polices KaTeX paraissent petites à côté des polices de liseuse.
 const SCALE: f64 = 1.1;
 const PAD: f64 = 0.06;
-const PNG_PX_PER_EM: f64 = 64.0;
+/// Proche du texte d'une liseuse à 300 points par pouce : net, et à peu près à la bonne taille si le style est ignoré.
+const PNG_PX_PER_EM: f64 = 40.0;
+/// Taille de texte usuelle, pour les lecteurs qui ignorent les dimensions en em.
+pub const CSS_PX_PER_EM: f64 = 16.0;
 
 struct Formula {
     name: String,
@@ -32,7 +35,7 @@ struct Formula {
 pub struct MathBank {
     pub mode: MathMode,
     /// Largeur d'écran visée, en em de texte.
-    line_em: f64,
+    pub line_em: f64,
     index: HashMap<(String, bool), usize>,
     formulas: Vec<Formula>,
     pub text_count: usize,
@@ -70,13 +73,17 @@ impl MathBank {
         };
         let f = &self.formulas[i];
         let w = (f.list.width + 2.0 * PAD) * SCALE;
+        let h = (f.list.height + f.list.depth + 2.0 * PAD) * SCALE;
+        // Sans ces attributs, un lecteur qui ignore le style montre l'image à sa taille brute, quatre fois trop grande.
+        let px = |em: f64| (em * CSS_PX_PER_EM).round().max(1.0);
+        let (pw, ph) = (px(w), px(h));
         let (class, valign) = if display {
             ("dm", String::new())
         } else {
             ("im", format!(";vertical-align:{:.3}em", -(f.list.depth + PAD) * SCALE))
         };
         Some(format!(
-            r#"<img class="{class}" src="{}" alt="{}" style="width:{w:.3}em{valign}"/>"#,
+            r#"<img class="{class}" src="{}" alt="{}" width="{pw}" height="{ph}" style="width:{w:.3}em;height:auto{valign}"/>"#,
             f.name,
             attr(tex)
         ))
@@ -297,7 +304,86 @@ fn is_safe(c: char) -> bool {
     matches!(c,
         ' '..='~' | '\u{a0}'..='\u{ff}'
         | 'Α'..='Ω' | 'α'..='ω'
-        | '−' | '≤' | '≥' | '≠' | '≈' | '∞' | '′' | '…' | '∂' | '∑' | '∏' | '√' | '–' | '—' | '→')
+        | '−' | '≤' | '≥' | '≠' | '≈' | '∞' | '′' | '…' | '∂' | '∑' | '∏' | '√' | '–' | '—'
+        | '←' | '↑' | '→' | '↓' | '↔' | '∩' | '≡' | '∫')
+}
+
+/// Équivalents courants de symboles que beaucoup de polices n'ont pas.
+fn common(t: &str) -> String {
+    let mut s = String::with_capacity(t.len());
+    for c in t.chars().filter(|c| !is_invisible(*c)) {
+        match c {
+            '⋅' | '∙' => s.push('·'),
+            '∗' => s.push('*'),
+            '∼' => s.push('~'),
+            '∣' => s.push('|'),
+            '‖' | '∥' => s.push_str("||"),
+            '\u{2002}'..='\u{200a}' | '\u{202f}' | '\u{205f}' => s.push(' '),
+            _ => s.push(c),
+        }
+    }
+    s
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Face {
+    bold: bool,
+    italic: bool,
+    /// Balises de la famille : aucune, sans empattement ou chasse fixe.
+    family: Option<(&'static str, &'static str)>,
+}
+
+/// Lettre ordinaire et style d'un caractère mathématique Unicode (`𝐁`, `𝑪`, `𝖧`, `𝙱`, `𝝁`).
+/// Les lettres calligraphiques, gothiques ou ajourées n'ont pas d'équivalent.
+fn plain_letter(c: char) -> Option<(char, Face)> {
+    const SANS: Option<(&str, &str)> = Some(("<span class=\"sf\">", "</span>"));
+    const MONO: Option<(&str, &str)> = Some(("<code>", "</code>"));
+    let n = c as u32;
+    let face = |bold, italic, family| Face { bold, italic, family };
+    if (0x1D400..0x1D6A4).contains(&n) {
+        let (alphabet, k) = ((n - 0x1D400) / 52, (n - 0x1D400) % 52);
+        let f = match alphabet {
+            0 => face(true, false, None),
+            1 => face(false, true, None),
+            2 => face(true, true, None),
+            8 => face(false, false, SANS),
+            9 => face(true, false, SANS),
+            10 => face(false, true, SANS),
+            11 => face(true, true, SANS),
+            12 => face(false, false, MONO),
+            _ => return None,
+        };
+        let base = if k < 26 { b'A' + k as u8 } else { b'a' + (k - 26) as u8 };
+        return Some((base as char, f));
+    }
+    if (0x1D6A8..0x1D7CA).contains(&n) {
+        let (alphabet, k) = ((n - 0x1D6A8) / 58, (n - 0x1D6A8) % 58);
+        let base = match k {
+            0..=16 | 18..=24 => 0x391 + k,
+            26..=50 => 0x3B1 + k - 26,
+            _ => return None,
+        };
+        let f = match alphabet {
+            0 => face(true, false, None),
+            1 => face(false, true, None),
+            2 => face(true, true, None),
+            3 => face(true, false, SANS),
+            _ => face(true, true, SANS),
+        };
+        return Some((char::from_u32(base)?, f));
+    }
+    if (0x1D7CE..=0x1D7FF).contains(&n) {
+        let (alphabet, k) = ((n - 0x1D7CE) / 10, (n - 0x1D7CE) % 10);
+        let f = match alphabet {
+            0 => face(true, false, None),
+            2 => face(false, false, SANS),
+            3 => face(true, false, SANS),
+            4 => face(false, false, MONO),
+            _ => return None,
+        };
+        return Some(((b'0' + k as u8) as char, f));
+    }
+    None
 }
 
 fn as_text(math: ElementRef) -> Option<String> {
@@ -329,7 +415,17 @@ fn text_node(e: ElementRef, script: bool, out: &mut String) -> Option<()> {
             }
         }
         "mi" | "mn" | "mtext" => {
-            let t: String = e.text().collect::<String>().chars().filter(|c| !is_invisible(*c)).collect();
+            let mut t = common(&e.text().collect::<String>());
+            let letters: Vec<_> = t.chars().map(plain_letter).collect();
+            let mut face = None;
+            if let Some(Some((_, f))) = letters.first() {
+                // Un seul style par élément, comme le produit LaTeXML.
+                if letters.iter().any(|l| l.is_none_or(|(_, g)| g != *f)) {
+                    return None;
+                }
+                face = Some(*f);
+                t = letters.iter().flatten().map(|l| l.0).collect();
+            }
             if !t.chars().all(is_safe) {
                 return None;
             }
@@ -340,13 +436,19 @@ fn text_node(e: ElementRef, script: bool, out: &mut String) -> Option<()> {
                 && !class.contains("upright");
             let bold = variant == "bold" || class.contains("ltx_font_bold");
             let mut s = if italic { format!("<i>{esc}</i>") } else { esc.to_string() };
-            if bold {
+            if let Some(f) = face {
+                s = if f.italic { format!("<i>{esc}</i>") } else { esc.to_string() };
+                if let Some((open, close)) = f.family {
+                    s = format!("{open}{s}{close}");
+                }
+            }
+            if bold || face.is_some_and(|f| f.bold) {
                 s = format!("<b>{s}</b>");
             }
             out.push_str(&s);
         }
         "mo" => {
-            let t: String = e.text().collect::<String>().trim().chars().filter(|c| !is_invisible(*c)).collect();
+            let t = common(e.text().collect::<String>().trim());
             if !t.chars().all(is_safe) {
                 return None;
             }
@@ -354,7 +456,7 @@ fn text_node(e: ElementRef, script: bool, out: &mut String) -> Option<()> {
             if e.attr("maxsize").is_some_and(|m| m.trim_end_matches("em").parse::<f64>().is_ok_and(|v| v > 1.0)) {
                 return None;
             }
-            let binary = matches!(t.as_str(), "=" | "<" | ">" | "≤" | "≥" | "≠" | "≈" | "+" | "−" | "-" | "±" | "×" | ":=" | "→" | "<=" | ">=");
+            let binary = matches!(t.as_str(), "=" | "<" | ">" | "≤" | "≥" | "≠" | "≈" | "+" | "−" | "-" | "±" | "×" | ":=" | "→" | "<=" | ">=" | "~" | "≡" | "←" | "↔" | "∩");
             let sign = matches!(t.as_str(), "+" | "−" | "-" | "±");
             let shown = encode_text(if t == "-" { "−" } else { &t }).to_string();
             let before = out.trim_end();
@@ -386,7 +488,20 @@ fn text_node(e: ElementRef, script: bool, out: &mut String) -> Option<()> {
                 out.push_str(&format!("<{tag}>{s}</{tag}>"));
             }
         }
-        // Fractions, racines, accents, indices empilés ou imbriqués...
+        "msubsup" if kids.len() == 3 && !script => {
+            text_node(kids[0], false, out)?;
+            let (mut low, mut high) = (String::new(), String::new());
+            text_node(kids[1], true, &mut low)?;
+            text_node(kids[2], true, &mut high)?;
+            // Un prime reste collé à la lettre ; ailleurs, l'indice précède l'exposant.
+            if !high.is_empty() && high.chars().all(|c| c == '′') {
+                out.push_str(&format!("{high}<sub>{low}</sub>"));
+            } else {
+                out.push_str(&format!("<sub>{low}</sub><sup>{high}</sup>"));
+            }
+        }
+        "mphantom" if kids.is_empty() => {}
+        // Fractions, racines, accents, indices imbriqués...
         _ => return None,
     }
     Some(())
@@ -407,6 +522,26 @@ mod tests {
     fn simple_formula_becomes_text() {
         let h = inline(r#"<math alttext="x_{i}\leq 0.05"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>≤</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">zzz</annotation></semantics></math>"#);
         assert_eq!(h, "<span class=\"m\"><i>x</i><sub><i>i</i></sub>\u{a0}≤ 0.05</span>");
+    }
+
+    #[test]
+    fn styled_letters_become_text() {
+        for (h, want) in [
+            ("<mi>𝐁</mi>", "<b>B</b>"),
+            ("<mi>𝑪</mi>", "<b><i>C</i></b>"),
+            ("<mi>𝖧</mi>", "<span class=\"sf\">H</span>"),
+            ("<mi>𝙱</mi>", "<code>B</code>"),
+            ("<mi>𝝁</mi>", "<b><i>μ</i></b>"),
+            ("<mn>𝟏𝟎</mn>", "<b>10</b>"),
+            ("<mn>2.3</mn><mo>⋅</mo><msup><mn>10</mn><mn>19</mn></msup>", "2.3·10<sup>19</sup>"),
+            ("<msubsup><mi>e</mi><mn>1</mn><mi>cmp</mi></msubsup>", "<i>e</i><sub>1</sub><sup>cmp</sup>"),
+            ("<msubsup><mi>x</mi><mi>i</mi><mo>′</mo></msubsup>", "<i>x</i>′<sub><i>i</i></sub>"),
+        ] {
+            assert_eq!(inline(&format!("<math alttext=\"x\">{h}</math>")), format!("<span class=\"m\">{want}</span>"));
+        }
+        for h in ["<mi>𝒳</mi>", "<mi>𝔻</mi>", "<mi>𝔇</mi>"] {
+            assert!(inline(&format!("<math alttext=\"\\mathcal{{X}}\">{h}</math>")).starts_with("<img"));
+        }
     }
 
     #[test]

@@ -11,6 +11,7 @@ a[href^="http"] { text-decoration: underline; }
 sub, sup { font-size: 0.7em; line-height: 0; }
 code { font-size: 0.9em; }
 .sc { font-variant: small-caps; }
+.sf { font-family: sans-serif; }
 .nb { white-space: nowrap; }
 
 /* Formules */
@@ -36,8 +37,12 @@ img.im { max-width: 100%; height: auto; }
 .img img { max-width: 100%; height: auto; }
 p.cap { font-size: 0.85em; text-indent: 0; margin: 0.5em 0; }
 table { border-collapse: collapse; margin: 0.6em auto; font-size: 0.85em; }
-table.mid { font-size: 0.7em; }
-table.big { font-size: 0.55em; }
+table.t75 { font-size: 0.75em; }
+table.t65 { font-size: 0.65em; }
+table.t55 { font-size: 0.55em; }
+table.t50 { font-size: 0.5em; }
+/* Une largeur maximale en pourcentage laisserait la colonne se refermer sur la formule. */
+td img.im, th img.im, td img.dm, th img.dm { max-width: none; }
 td, th { padding: 0.2em 0.35em; text-align: left; vertical-align: top; font-weight: normal; text-indent: 0; }
 .ac { text-align: center; }
 .ar { text-align: right; }
