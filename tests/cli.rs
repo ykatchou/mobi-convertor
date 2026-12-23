@@ -237,15 +237,3 @@ fn scanned_pdf_is_refused() {
     let r = run(&[path.to_str().unwrap(), "-o", d.path().join("o.epub").to_str().unwrap()]);
     assert!(!r.status.success() && String::from_utf8_lossy(&r.stderr).contains("numérisées"));
 }
-
-#[test]
-fn writes_mobi() {
-    let d = tempfile::tempdir().unwrap();
-    let out = d.path().join("o.mobi");
-    let r = run(&["tests/paper.html", "-o", out.to_str().unwrap()]);
-    assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
-    let data = std::fs::read(&out).unwrap();
-    assert_eq!(&data[60..68], b"BOOKMOBI");
-    // Marque la frontière entre l'ancien format et KF8.
-    assert!(data.windows(8).any(|w| w == b"BOUNDARY"));
-}

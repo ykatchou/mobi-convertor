@@ -1,5 +1,5 @@
 /*
- * Système de design « Liseré », repris du portfolio : jetons, base, mise en page, boutons, segments.
+ * Système de design « Liseré », repris du portfolio : jetons, base, mise en page, boutons.
  * Ce qui est propre au convertisseur est en fin de fichier.
  *
  * - le blanc domine ;
@@ -349,53 +349,6 @@ main.conteneur {
   gap: var(--e2);
 }
 
-.filtre {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-
-.filtre legend {
-  padding: 0;
-  margin-bottom: var(--e2);
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--texte-secondaire);
-}
-
-.segments {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--e1);
-  padding: var(--e1);
-  background: var(--gris-clair);
-  border-radius: var(--rayon-bouton);
-}
-
-.segments button {
-  min-height: 44px;
-  min-width: var(--cible);
-  padding: 0 var(--e3);
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--encre);
-  font: inherit;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.segments button:hover {
-  background: var(--fond);
-}
-
-.segments button[aria-pressed="true"] {
-  background: var(--bleu);
-  color: #fff;
-}
-
 .nav button {
   min-height: var(--cible);
   padding: 0 var(--e3);
@@ -537,10 +490,6 @@ main.conteneur {
 .depot input:focus-visible + label {
   outline: 3px solid var(--bleu);
   outline-offset: 3px;
-}
-
-.filtre .aide {
-  margin-top: var(--e2);
 }
 
 .probleme {

@@ -23,7 +23,7 @@ function network(memory, get) {
  * Convertit `input` (lien ou chemin sous /in) et renvoie les octets du livre.
  * `files` : paires [nom, contenu]. `report` reçoit chaque message du programme.
  */
-export function run(module, input, files, format, { get, report }) {
+export function run(module, input, files, { get, report }) {
   const contents = new Map(files.map(([name, bytes]) => [name, new File(bytes)]));
   const out = new Directory(new Map());
   const errors = [];
@@ -34,7 +34,7 @@ export function run(module, input, files, format, { get, report }) {
   };
   const root = new PreopenDirectory("/", new Map([["in", new Directory(contents)], ["out", out], ["tmp", new Directory(new Map())]]));
   const wasi = new WASI(
-    ["latex-to-epub", input, "-o", `/out/livre.${format}`],
+    ["latex-to-epub", input, "-o", "/out/livre.epub"],
     ["LATEXML_NODUMP=1"],
     [new OpenFile(new File([])), ConsoleStdout.lineBuffered(() => {}), ConsoleStdout.lineBuffered(listen), root],
     { debug: false },
@@ -47,7 +47,7 @@ export function run(module, input, files, format, { get, report }) {
     console.error(e, errors.join("\n"));
     throw failure(e instanceof RangeError || /stack|memory/i.test(e.message) ? "memory" : "crash");
   }
-  const book = out.contents.get(`livre.${format}`);
+  const book = out.contents.get("livre.epub");
   if (code !== 0 || !book) {
     console.error(errors.join("\n"));
     const at = errors.findIndex((l) => l.startsWith("Error:"));

@@ -32,7 +32,6 @@ type alias Model =
     { lang : Lang
     , link : String
     , files : Maybe Files
-    , format : Format
     , dragging : Bool
     , stage : Stage
     }
@@ -42,11 +41,6 @@ type alias Model =
 -}
 type alias Files =
     { names : List String, raw : D.Value }
-
-
-type Format
-    = Mobi
-    | Epub
 
 
 type Stage
@@ -83,14 +77,14 @@ init saved =
         lang =
             I18n.fromCode saved
     in
-    ( { lang = lang, link = "", files = Nothing, format = Mobi, dragging = False, stage = Choosing Nothing }
+    ( { lang = lang, link = "", files = Nothing, dragging = False, stage = Choosing Nothing }
     , announce lang
     )
 
 
 announce : Lang -> Cmd msg
 announce lang =
-    setLanguage { code = I18n.code lang, title = (I18n.texts lang).title }
+    setLanguage { code = I18n.code lang, title = "paper-to-epub: " ++ (I18n.texts lang).title }
 
 
 
@@ -103,7 +97,6 @@ type Msg
     | FilesPicked Files
     | FilesRemoved
     | Dragging Bool
-    | FormatPicked Format
     | Submitted
     | Cancelled
     | Restarted
@@ -142,14 +135,11 @@ update msg model =
         Dragging on ->
             ( { model | dragging = on }, Cmd.none )
 
-        FormatPicked f ->
-            ( { model | format = f }, Cmd.none )
-
         Submitted ->
             case source model of
                 Ok value ->
                     ( { model | stage = Working { step = 1, percent = 0, notice = Notice "" "" } }
-                    , send (E.object [ ( "type", E.string "convert" ), ( "source", value ), ( "format", E.string (extension model.format) ) ])
+                    , send (E.object [ ( "type", E.string "convert" ), ( "source", value ) ])
                     )
 
                 Err why ->
@@ -196,16 +186,6 @@ source model =
 
             else
                 Ok (E.object [ ( "link", E.string link ) ])
-
-
-extension : Format -> String
-extension f =
-    case f of
-        Mobi ->
-            "mobi"
-
-        Epub ->
-            "epub"
 
 
 
@@ -323,7 +303,7 @@ viewHeader current t =
     in
     header [ class "entete" ]
         [ div [ class "conteneur entete-ligne" ]
-            [ span [ class "logo" ] [ text "latex-to-epub" ]
+            [ span [ class "logo" ] [ text "paper-to-epub" ]
             , nav [ class "nav", attribute "aria-label" t.languageNavigation ]
                 [ button [ type_ "button", lang next, onClick LanguageSwitched ] [ text t.switchLanguage ] ]
             ]
@@ -388,23 +368,6 @@ chooser t model problem =
                     [ p [ class "fichier" ] [ text (summarize t files.names) ]
                     , button [ type_ "button", class "bouton bouton-secondaire", onClick FilesRemoved ] [ text t.removeFile ]
                     ]
-        , fieldset [ class "filtre" ]
-            [ legend [] [ text t.format ]
-            , div [ class "segments" ]
-                [ segment model.format Mobi "MOBI"
-                , segment model.format Epub "EPUB"
-                ]
-            , p [ class "aide" ]
-                [ text
-                    (case model.format of
-                        Mobi ->
-                            t.mobiHint
-
-                        Epub ->
-                            t.epubHint
-                    )
-                ]
-            ]
         , case problem of
             Just why ->
                 p [ class "probleme", attribute "role" "alert" ] [ text (explain t why) ]
@@ -413,22 +376,6 @@ chooser t model problem =
                 text ""
         , button [ type_ "submit", class "bouton bouton-principal" ] [ text t.convert ]
         ]
-
-
-segment : Format -> Format -> String -> Html Msg
-segment current this name =
-    button
-        [ type_ "button"
-        , attribute "aria-pressed"
-            (if current == this then
-                "true"
-
-             else
-                "false"
-            )
-        , onClick (FormatPicked this)
-        ]
-        [ text name ]
 
 
 explain : Texts -> Problem -> String
@@ -486,14 +433,7 @@ done t book =
             , button [ type_ "button", class "bouton bouton-secondaire", onClick Restarted ] [ text t.restart ]
             ]
         , p [ class "aide" ]
-            [ text
-                (if String.endsWith ".mobi" book.name then
-                    t.mobiAdvice
-
-                 else
-                    t.epubAdvice
-                )
-            ]
+            [ text t.advice ]
         , case warnings t book.warnings of
             [] ->
                 text ""

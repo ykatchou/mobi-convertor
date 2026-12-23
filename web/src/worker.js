@@ -1,7 +1,6 @@
 // Charge le convertisseur et l'exécute à l'écart de l'interface, qui reste fluide.
 import { failure, run } from "./converter.js";
 
-const MIME = { mobi: "application/x-mobipocket-ebook", epub: "application/epub+zip" };
 const progress = (step, percent, code, detail = "") =>
   postMessage({ type: "progress", step, percent: Math.round(percent), code, detail: String(detail) });
 
@@ -44,7 +43,6 @@ const LANDMARKS = [
   ["post-processing", 45, "latex"],
   ["XSLT", 48, "latex"],
   ["Mise en page", 50, "layout"],
-  ["Création du MOBI", 95, "mobi"],
 ];
 let position = 26; // où en est la barre ; elle ne recule jamais
 let counting = { label: "", from: 0 };
@@ -65,12 +63,13 @@ function report(line) {
     if (counting.label !== label) counting = { label, from: position };
     if (end) position = Math.max(position, counting.from + ((end - counting.from) * done) / total);
     progress(3, position, code, `${done}/${total}`);
+    if (label === "Équations" && done === total) progress(4, 97, "writing");
   } else {
     const landmark = LANDMARKS.find(([start]) => line.startsWith(start));
     if (!landmark) return;
     // Sans LaTeX ni PDF à lire, presque tout le temps va aux équations.
     if (landmark[2] !== "layout" || position >= 30) position = Math.max(position, landmark[1]);
-    progress({ download: 2, mobi: 4 }[landmark[2]] ?? 3, position, landmark[2]);
+    progress(landmark[2] === "download" ? 2 : 3, position, landmark[2]);
   }
 }
 
@@ -87,7 +86,7 @@ function get(url) {
   return request.status === 200 ? new Uint8Array(request.response) : -(request.status || 1);
 }
 
-onmessage = async ({ data: { engine, link, files, format } }) => {
+onmessage = async ({ data: { engine, link, files } }) => {
   try {
     let module = engine;
     if (!module) {
@@ -100,9 +99,9 @@ onmessage = async ({ data: { engine, link, files, format } }) => {
         await f.arrayBuffer().catch(() => { throw failure("unreadable"); }),
       ]));
     const input = !files ? link : loaded.length === 1 ? `/in/${loaded[0][0]}` : "/in";
-    const bytes = run(module, input, loaded, format, { get, report });
+    const bytes = run(module, input, loaded, { get, report });
     const stem = files ? files[0].name.replace(/(\.tar)?\.[^.]+$/, "") : link.replace(/[?#].*$/, "").replace(/\/$/, "").split("/").pop().replace(/^arxiv:/i, "").replace(/\.pdf$/, "");
-    postMessage({ type: "done", name: `${stem || "article"}.${format}`, bytes, mime: MIME[format] }, [bytes.buffer]);
+    postMessage({ type: "done", name: `${stem || "article"}.epub`, bytes }, [bytes.buffer]);
   } catch (e) {
     if (!e.code) console.error(e);
     postMessage({ type: "error", code: e.code ?? "unknown", detail: e.detail ?? "" });

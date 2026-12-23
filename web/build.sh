@@ -11,7 +11,6 @@ mkdir -p "$work" "$dist"
 
 ENGINE_REV=134f9007fed9376efa3c5ba76ca142a4cc9a0f7c
 LIBXML_CRATE=0.3.28
-KINDLING_CRATE=0.46.4
 
 fetch() { # url sha256 destination
   [ -f "$3" ] && return
@@ -58,16 +57,6 @@ if [ ! -f "$work/libxml/.ok" ]; then
   touch "$work/libxml/.ok"
 fi
 
-if [ ! -f "$work/kindling/.ok" ]; then
-  rm -rf "$work/kindling" && mkdir -p "$work/kindling"
-  fetch "https://static.crates.io/crates/kindling-mobi/kindling-mobi-$KINDLING_CRATE.crate" 7a2d7eb635c8461a09fa40957d256ab6fc1bb94d136c15a87338c12532a2195a "$work/kindling.tgz"
-  tar xzf "$work/kindling.tgz" -C "$work/kindling" --strip-components 1
-  # Pas de fils d'exécution en WASI : compression en série, quelle que soit la taille du texte.
-  sed -i.bak 's/if total_length > PARALLEL_THRESHOLD \&\&/if !cfg!(target_os = "wasi") \&\& total_length > PARALLEL_THRESHOLD \&\&/' "$work/kindling/src/mobi.rs"
-  grep -q 'cfg!(target_os = "wasi") && total_length' "$work/kindling/src/mobi.rs"
-  touch "$work/kindling/.ok"
-fi
-
 # --- Programme -----------------------------------------------------------------
 # Copie du projet : les crates adaptées modifieraient sinon son Cargo.lock.
 app=$work/app
@@ -82,7 +71,7 @@ cp "$root/rust-toolchain.toml" "$app/"
   printf '\n[workspace]\n\n[patch."https://github.com/dginev/latexml-oxide"]\n'
   printf 'latexml = { path = "%s/engine/latexml_oxide" }\n' "$work"
   for c in core package contrib; do printf 'latexml_%s = { path = "%s/engine/latexml_%s" }\n' $c "$work" $c; done
-  printf '\n[patch.crates-io]\nlibxml = { path = "%s/libxml" }\nkindling-mobi = { path = "%s/kindling" }\n' "$work" "$work"
+  printf '\n[patch.crates-io]\nlibxml = { path = "%s/libxml" }\n' "$work"
 } >"$app/Cargo.toml.new"
 cmp -s "$app/Cargo.toml.new" "$app/Cargo.toml" || cp "$app/Cargo.toml.new" "$app/Cargo.toml"
 

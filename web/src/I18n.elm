@@ -55,9 +55,6 @@ type alias Texts =
     , pickHint : String
     , removeFile : String
     , manyFiles : String -> Int -> String
-    , format : String
-    , mobiHint : String
-    , epubHint : String
     , convert : String
     , converting : String
     , progressLabel : String
@@ -65,8 +62,7 @@ type alias Texts =
     , stop : String
     , ready : String
     , download : String
-    , mobiAdvice : String
-    , epubAdvice : String
+    , advice : String
     , toCheck : String
     , restart : String
     , megabytes : Int -> Int -> String
@@ -100,7 +96,7 @@ counted of_ =
 english : Texts
 english =
     { title = "Read scientific papers on your e-reader"
-    , tagline = "Turn an arXiv paper, a PDF, a web page or LaTeX sources into a book whose text fits your screen."
+    , tagline = "Turn an arXiv paper, a PDF, a web page or LaTeX sources into an EPUB book whose text fits your screen."
     , switchLanguage = "Français"
     , languageNavigation = "Language"
     , localTitle = "Everything stays in your browser"
@@ -112,9 +108,6 @@ english =
     , pickHint = "Or drop it here: PDF, HTML, LaTeX, .zip or .tar.gz"
     , removeFile = "Remove"
     , manyFiles = \first rest -> first ++ " and " ++ String.fromInt rest ++ " more"
-    , format = "Format"
-    , mobiHint = "For Kindle, copied over USB"
-    , epubHint = "For Kobo, other e-readers and Send to Kindle"
     , convert = "Convert"
     , converting = "Converting on your device"
     , progressLabel = "Progress"
@@ -122,8 +115,7 @@ english =
     , stop = "Stop"
     , ready = "Your book is ready"
     , download = "Download"
-    , mobiAdvice = "Connect your Kindle over USB and copy the file into its documents folder."
-    , epubAdvice = "Copy the file to your e-reader, or send it with Send to Kindle."
+    , advice = "Copy the file to your e-reader. For a Kindle, use Send to Kindle, which uploads the book to Amazon."
     , toCheck = "Worth checking in the book"
     , restart = "Convert another paper"
     , megabytes = \whole tenth -> String.fromInt whole ++ "." ++ String.fromInt tenth ++ " MB"
@@ -158,8 +150,8 @@ english =
                 "equations" ->
                     "Drawing equation " ++ counted " of " detail
 
-                "mobi" ->
-                    "Writing the MOBI file"
+                "writing" ->
+                    "Writing the book"
 
                 _ ->
                     "Getting ready"
@@ -224,7 +216,7 @@ english =
 french : Texts
 french =
     { title = "Lire un article scientifique sur liseuse"
-    , tagline = "Transformez un article arXiv, un PDF, une page web ou des sources LaTeX en un livre dont le texte s’adapte à l’écran."
+    , tagline = "Transformez un article arXiv, un PDF, une page web ou des sources LaTeX en un livre EPUB dont le texte s’adapte à l’écran."
     , switchLanguage = "English"
     , languageNavigation = "Langue"
     , localTitle = "Tout reste dans votre navigateur"
@@ -244,9 +236,6 @@ french =
                     else
                         " et " ++ String.fromInt rest ++ " autres fichiers"
                    )
-    , format = "Format"
-    , mobiHint = "Pour Kindle, à copier par câble USB"
-    , epubHint = "Pour Kobo, les autres liseuses et Send to Kindle"
     , convert = "Convertir"
     , converting = "Conversion sur votre appareil"
     , progressLabel = "Avancement"
@@ -254,8 +243,7 @@ french =
     , stop = "Arrêter"
     , ready = "Votre livre est prêt"
     , download = "Télécharger"
-    , mobiAdvice = "Branchez le Kindle en USB et copiez le fichier dans son dossier documents."
-    , epubAdvice = "Copiez le fichier sur la liseuse, ou envoyez-le avec Send to Kindle."
+    , advice = "Copiez le fichier sur la liseuse. Pour un Kindle, passez par Send to Kindle, qui envoie le livre à Amazon."
     , toCheck = "À vérifier dans le livre"
     , restart = "Convertir un autre article"
     , megabytes = \whole tenth -> String.fromInt whole ++ "," ++ String.fromInt tenth ++ " Mo"
@@ -290,8 +278,8 @@ french =
                 "equations" ->
                     "Dessin de l’équation " ++ counted " sur " detail
 
-                "mobi" ->
-                    "Écriture du fichier MOBI"
+                "writing" ->
+                    "Écriture du livre"
 
                 _ ->
                     "Préparation"

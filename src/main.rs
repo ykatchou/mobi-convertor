@@ -6,7 +6,6 @@ mod figures;
 mod host;
 mod latex;
 mod math;
-mod mobi;
 mod pdf;
 mod source;
 mod tex;
@@ -27,9 +26,6 @@ struct Args {
     /// Fichier produit (par défaut : d'après l'identifiant ou le titre)
     #[arg(short, long)]
     output: Option<PathBuf>,
-    /// Format produit (par défaut : d'après l'extension de `--output`, sinon epub)
-    #[arg(short, long, value_enum)]
-    format: Option<Format>,
     /// Affichage des formules
     #[arg(long, value_enum, default_value = "png")]
     math: MathMode,
@@ -44,14 +40,6 @@ struct Args {
     from_source: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, clap::ValueEnum)]
-enum Format {
-    /// Toutes les liseuses, et l'envoi par « Send to Kindle »
-    Epub,
-    /// Kindle, par câble USB
-    Mobi,
-}
-
 fn line_width(s: &str) -> Result<f64, String> {
     match s.parse() {
         Ok(v) if (10.0..=200.0).contains(&v) => Ok(v),
@@ -61,10 +49,6 @@ fn line_width(s: &str) -> Result<f64, String> {
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    let format = args.format.unwrap_or_else(|| match &args.output {
-        Some(p) if p.extension().is_some_and(|e| e == "mobi") => Format::Mobi,
-        _ => Format::Epub,
-    });
     let doc = source::load(&args.input, args.from_source)?;
     let mut bank = MathBank::new(args.math, args.line_width);
     let mut out = convert::convert(&doc.html, &mut bank);
@@ -111,10 +95,7 @@ fn main() -> Result<()> {
     let (n_img, n_fig) = (files.len(), figs.len());
     files.extend(figs.into_iter().map(|f| (format!("{}.{}", f.stem, f.ext), f.data)));
 
-    let path = args.output.unwrap_or_else(|| {
-        let ext = if format == Format::Mobi { "mobi" } else { "epub" };
-        PathBuf::from(format!("{}.{ext}", slug(id.unwrap_or(&title))))
-    });
+    let path = args.output.unwrap_or_else(|| PathBuf::from(format!("{}.epub", slug(id.unwrap_or(&title)))));
     let book = epub::Book {
         identifier: id.map_or_else(|| title.clone(), |i| format!("https://arxiv.org/abs/{i}")),
         title,
@@ -127,10 +108,6 @@ fn main() -> Result<()> {
     };
     let mut data = Vec::new();
     epub::write(&book, &mut data)?;
-    if format == Format::Mobi {
-        eprintln!("Création du MOBI");
-        data = mobi::from_epub(&data)?;
-    }
     std::fs::write(&path, &data).with_context(|| format!("écriture de {}", path.display()))?;
 
     println!("{} ({:.1} Mo)", path.display(), data.len() as f64 / 1e6);

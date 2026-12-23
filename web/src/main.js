@@ -22,7 +22,7 @@ app.ports.setLanguage.subscribe(({ code, title }) => {
   memory.write(code);
 });
 
-app.ports.send.subscribe(({ type, source, format }) => {
+app.ports.send.subscribe(({ type, source }) => {
   stop();
   if (type !== "convert") return;
   // Un worker neuf à chaque fois : la mémoire WebAssembly ne se libère qu'avec lui.
@@ -37,7 +37,7 @@ app.ports.send.subscribe(({ type, source, format }) => {
     } else if (data.type === "done") {
       stop();
       if (lastUrl) URL.revokeObjectURL(lastUrl);
-      lastUrl = URL.createObjectURL(new Blob([data.bytes], { type: data.mime }));
+      lastUrl = URL.createObjectURL(new Blob([data.bytes], { type: "application/epub+zip" }));
       reply({ type: "done", name: data.name, url: lastUrl, size: data.bytes.byteLength, warnings });
     } else {
       if (data.type === "error") stop();
@@ -52,5 +52,5 @@ console.error(e.message);
   };
   // `files` est un FileList, transmis tel quel par Elm.
   const files = source.files ? Array.from(source.files) : null;
-  mine.postMessage({ engine, link: source.link, files, format });
+  mine.postMessage({ engine, link: source.link, files });
 });

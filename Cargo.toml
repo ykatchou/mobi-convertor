@@ -5,7 +5,7 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/ykatchou/mobi-convertor"
 rust-version = "1.100"
-description = "Convertit un article arXiv, PDF, HTML ou LaTeX en EPUB ou MOBI pour liseuse"
+description = "Convertit un article arXiv, PDF, HTML ou LaTeX en EPUB pour liseuse"
 
 [dependencies]
 # Moteur LaTeX -> HTML d'arXiv. La 0.8.0 de crates.io exige Rust nightly : on épingle la 0.8.1-rc2.
@@ -44,7 +44,6 @@ textwrap = "0.16.4"
 url = "2.5.9"
 uuid = { version = "1.30.0", features = ["v5"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
-kindling-mobi = "0.46.4"
 pdf-inspector = "1.27.2"
 
 # En WebAssembly, le navigateur télécharge à notre place.

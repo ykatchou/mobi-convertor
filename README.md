@@ -1,6 +1,6 @@
 # latex-to-epub
 
-Convertit un article scientifique (arXiv, PDF, HTML ou LaTeX) en EPUB ou MOBI agréable à lire sur liseuse,
+Convertit un article scientifique (arXiv, PDF, HTML ou LaTeX) en EPUB agréable à lire sur liseuse,
 en ligne de commande ou dans une [page web](#page-web) qui travaille entièrement dans le navigateur.
 
 ```sh
@@ -8,7 +8,7 @@ cargo install --path .
 
 latex-to-epub https://arxiv.org/abs/2612.18601v1     # ou simplement 2612.18601v1
 latex-to-epub article.html -o article.epub
-latex-to-epub article.pdf -o article.mobi            # MOBI pour Kindle
+latex-to-epub article.pdf
 latex-to-epub sources.tar.gz                         # .tex, .zip ou dossier également
 ```
 
@@ -25,8 +25,7 @@ latex-to-epub sources.tar.gz                         # .tex, .zip ou dossier ég
 
 | Option | Effet |
 |---|---|
-| `-o FICHIER` | fichier produit ; `.mobi` donne un MOBI |
-| `--format epub\|mobi` | format, sans nommer le fichier |
+| `-o FICHIER` | fichier produit |
 | `--math png\|svg\|mathml` | `png` (défaut) marche partout ; `svg` est plus net ; `mathml` convient à Apple Books, Thorium ou KOReader |
 | `--line-width EM` | largeur d'écran visée (26 par défaut) ; diminuer si vous lisez en gros caractères |
 | `--grayscale` | figures en niveaux de gris, fichier plus léger |
@@ -80,6 +79,8 @@ La ligne de commande n'est pas distribuée : `cargo build --release` la compile.
 
 ## Limites
 
+- Un Kindle n'ouvre pas les EPUB copiés par câble : passer par [Send to Kindle](https://www.amazon.com/sendtokindle), qui
+  envoie le livre à Amazon.
 - Depuis le LaTeX, les schémas TikZ et les packages `expl3` (`siunitx`...) ne sont pas rendus : ils exigeraient TeX Live.
   Préférer alors la version HTML d'arXiv, qui les contient.
 - Les figures PostScript (EPS) ne sont pas prises en charge.

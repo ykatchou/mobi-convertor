@@ -23,9 +23,9 @@ await new Promise((done) => server.once("listening", done));
 const url = `http://127.0.0.1:${server.address().port}/app/`;
 
 const jobs = [
-  { files: [join(tests, "paper.html")], format: "EPUB", magic: [0, "PK"] },
-  { files: ["main.tex", "body.tex", "refs.bib"].map((f) => join(tests, "latex", f)), format: "MOBI", magic: [60, "BOOKMOBI"] },
-  ...process.argv.slice(2).map((f) => ({ files: [f], format: "MOBI", magic: [60, "BOOKMOBI"] })),
+  { files: [join(tests, "paper.html")] },
+  { files: ["main.tex", "body.tex", "refs.bib"].map((f) => join(tests, "latex", f)) },
+  ...process.argv.slice(2).map((f) => ({ files: [f] })),
 ];
 
 async function check(engine, viewport) {
@@ -39,17 +39,16 @@ async function check(engine, viewport) {
     assert.ok(await page.getByText("Everything stays in your browser").isVisible());
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(width <= viewport.width, `la page déborde : ${width} px`);
-    for (const { files, format, magic } of jobs) {
+    for (const { files } of jobs) {
       const start = Date.now();
       await page.setInputFiles("#file", files);
-      await page.getByRole("button", { name: format }).click();
       await page.getByRole("button", { name: "Convert", exact: true }).click();
       const link = page.getByRole("link", { name: "Download" });
       await link.or(page.getByRole("alert")).waitFor({ timeout: 180_000 });
       if (!(await link.isVisible())) throw new Error(`${engine}, ${files[0]} : ${await page.getByRole("alert").textContent()} ${problems}`);
       const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
       const book = readFileSync(await download.path());
-      assert.equal(book.subarray(magic[0], magic[0] + magic[1].length).toString(), magic[1]);
+      assert.equal(book.subarray(0, 2).toString(), "PK");
       console.log(`${engine} ${viewport.width} px : ${download.suggestedFilename()}, ${book.length} octets, ${Date.now() - start} ms`);
       await page.getByRole("button", { name: "Convert another paper" }).click();
     }
