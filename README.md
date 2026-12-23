@@ -67,12 +67,12 @@ disque ne marche pas : les navigateurs y bloquent WebAssembly et les workers.
 
 La construction demande `rustup`, `elm` 0.19.3, `cmake`, et macOS ou Linux ; le reste (SDK WASI, libxml2, libxslt, copie adaptée du moteur
 LaTeX) est téléchargé dans `target/web`. `node web/test.mjs` vérifie le résultat, et
-`web/browsers.mjs` l'essaie dans de vrais navigateurs (avec Playwright).
+`web/browsers.mjs` l'essaie dans Chrome, Firefox et Safari (à lancer à la main, avec Playwright).
 
 ## Publication
 
-À chaque envoi sur `main`, `.github/workflows/build.yml` construit la page, l'essaie dans les moteurs de Chrome, Firefox
-et Safari, puis la publie sur GitHub Pages si le dépôt est public (*Settings > Pages > Source : GitHub Actions*).
+À chaque envoi sur `main`, `.github/workflows/build.yml` construit la page, la vérifie avec `web/test.mjs`, puis la
+publie sur GitHub Pages si le dépôt est public (*Settings > Pages > Source : GitHub Actions*).
 Le même fichier WebAssembly sert sur tous les processeurs et tous les systèmes. Il faut un navigateur à jour (2023 ou
 plus récent).
 

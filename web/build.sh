@@ -72,8 +72,9 @@ fi
 # Copie du projet : les crates adaptées modifieraient sinon son Cargo.lock.
 app=$work/app
 mkdir -p "$app/web"
-rsync -a --delete "$root/src" "$root/texmf" "$app/"
-rsync -a --delete "$root/web/fonts" "$app/web/"
+# Comparaison par contenu : un fichier inchangé garde sa date, et cargo ne recompile pas pour rien.
+rsync -rc --delete "$root/src" "$root/texmf" "$app/"
+rsync -rc --delete "$root/web/fonts" "$app/web/"
 cp "$root/rust-toolchain.toml" "$app/"
 [ -f "$app/Cargo.lock" ] || cp "$root/Cargo.lock" "$app/"
 {

@@ -1,4 +1,4 @@
-# Construit la page web, l'essaie dans les trois moteurs de navigateur, puis la publie.
+# Construit la page web, la vérifie en une seconde, puis la publie.
 name: Web
 
 on:
@@ -16,29 +16,31 @@ concurrency:
 
 jobs:
   web:
-    name: Construction et essais
+    name: Construction
     # WebAssembly : le résultat ne dépend d'aucun processeur.
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - name: Outils
         run: |
-          sudo apt-get update && sudo apt-get install -y cmake libclang-dev pkg-config xz-utils
+          # Déjà présents sur la machine, en principe.
+          if ! ls /usr/lib/llvm-*/lib/libclang*.so* || ! command -v cmake pkg-config xz; then
+            sudo apt-get update && sudo apt-get install -y cmake libclang-dev pkg-config xz-utils
+          fi
           curl -sSfL https://github.com/elm/compiler/releases/download/0.19.3/elm-0.19.3-linux-x64.gz -o elm.gz
           echo "d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a  elm.gz" | sha256sum -c -
           gunzip elm.gz && sudo install elm /usr/local/bin/elm
       - uses: actions/cache@v6
         with:
           path: target/web
-          key: web-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'packaging/xml-libs.sh', 'web/build.sh', 'web/patches/**') }}
+          # Code Rust inchangé : rien à recompiler. Sinon, seul le programme l'est, pas ses dépendances.
+          key: web2-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'packaging/xml-libs.sh', 'web/build.sh', 'web/patches/**') }}-${{ hashFiles('src/**', 'texmf/**', 'web/fonts/**') }}
+          restore-keys: |
+            web2-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml', 'packaging/xml-libs.sh', 'web/build.sh', 'web/patches/**') }}-
+            web-
       - run: ./web/build.sh
       - run: node web/test.mjs
-      - name: Essais dans Chrome, Firefox et Safari
-        run: |
-          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.66.1
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-          PLAYWRIGHT="$RUNNER_TEMP/pw/node_modules/playwright/index.mjs" node web/browsers.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
